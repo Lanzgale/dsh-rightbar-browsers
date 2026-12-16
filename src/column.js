@@ -49,18 +49,19 @@ window.__ModuleLoader__.load({
     const COST_ISSUE_LABELS = {
       blank: '空壳',
       untitled: '未命名',
-      cwdMissing: 'cwd 失效',
+      cwdMissing: 'CWD 失效',
       unregistered: '未登记',
       orphan: '母会话缺失',
       noLog: '无日志',
       unreadable: '日志不可读',
     }
 
+
     // 档位表：一个功能一档。加档只改这张表 + 内容分发。
     const MODES = [
       { id: 'files', label: '文件浏览器', icon: 'folderOpen' },
       { id: 'repos', label: '仓库浏览器', icon: 'repo' },
-      { id: 'sessions', label: '会话浏览器', icon: 'chat' },
+      { id: 'sessions', label: '会话浏览器', icon: 'forumOutline' },
     ]
     // 档位记忆：键只属于"档位"这一件事；别混进文件档的 fe-panel-state: / fe-tree-*
     const MODE_KEY = 'fe-mode'
@@ -197,7 +198,67 @@ window.__ModuleLoader__.load({
       },
     }
 
+    // 余额与输入框今日本会话费用共用这一个 60 秒节拍；不要再给费用单独开 timer。
+    const minuteTick = {
+      value: 0,
+      listeners: new Set(),
+      getSnapshot: () => minuteTick.value,
+      subscribe: (listener) => {
+        minuteTick.listeners.add(listener)
+        return () => { minuteTick.listeners.delete(listener) }
+      },
+      bump: () => {
+        minuteTick.value += 1
+        for (const listener of [...minuteTick.listeners]) {
+          try { listener() } catch (error) { log('分钟节拍通知失败', error) }
+        }
+      },
+    }
+    const MINUTE_REFRESH_MS = 60_000
+
+    // 输入框下面的余额：全局共用一份；未登录、读取失败或不是充值钱包时为空白。
+    // 这里只存显示文本，React 组件通过 useSyncExternalStore 读它。
+    const accountBalance = {
+      snapshot: { text: '' },
+      listeners: new Set(),
+      getSnapshot: () => accountBalance.snapshot,
+      subscribe: (listener) => {
+        accountBalance.listeners.add(listener)
+        return () => { accountBalance.listeners.delete(listener) }
+      },
+      setText: (text) => {
+        const next = typeof text === 'string' ? text : ''
+        if (accountBalance.snapshot.text === next) return
+        accountBalance.snapshot = { text: next }
+        for (const listener of [...accountBalance.listeners]) {
+          try { listener() } catch (error) { log('余额通知失败', error) }
+        }
+      },
+    }
+    // 账户余额只要分钟级新鲜度：不跟账本或官方设置页事件重复查。
+
     const formatYuan = (value) => '¥' + (Number.isFinite(value) ? value : 0).toFixed(4)
+    // 输入框下那行要短：费用与账户余额都只留两位小数。
+    const formatYuan2 = (value) => '¥' + (Number.isFinite(value) ? value : 0).toFixed(2)
+    const CURRENCY_SYMBOL = { CNY: '¥', USD: '$' }
+    const formatAccountBalance = (wallets) => {
+      if (!Array.isArray(wallets)) return ''
+      const parts = []
+      for (const wallet of wallets) {
+        if (!wallet || typeof wallet !== 'object') continue
+        const raw = typeof wallet.balance === 'string' || typeof wallet.balance === 'number'
+          ? String(wallet.balance).trim()
+          : ''
+        if (raw === '') continue
+        const amount = Number(raw)
+        if (!Number.isFinite(amount)) continue
+        const currency = typeof wallet.currency === 'string' ? wallet.currency : ''
+        const symbol = CURRENCY_SYMBOL[currency] || (currency ? currency + ' ' : '')
+        if (symbol === '') continue
+        parts.push(symbol + amount.toFixed(2))
+      }
+      return parts.join(' / ')
+    }
     const beijingTodayKey = () => {
       const date = new Date(Date.now() + 8 * 3600 * 1000)
       const p = (n) => String(n).padStart(2, '0')
@@ -441,34 +502,37 @@ window.__ModuleLoader__.load({
       return hours > 0 ? pad(hours, 1) + ':' + pad(minutes, 2) + ':' + ss : pad(minutes, 2) + ':' + ss
     }
 
-    const fallbackCopy = (text, done) => {
+    const fallbackCopy = (text, done, fail) => {
+      let ta = null
       try {
-        const ta = document.createElement('textarea')
+        ta = document.createElement('textarea')
         ta.value = text
         ta.setAttribute('readonly', '')
         ta.style.position = 'fixed'
         ta.style.opacity = '0'
         document.body.appendChild(ta)
         ta.select()
-        document.execCommand('copy')
-        document.body.removeChild(ta)
-        done()
+        const copied = document.execCommand('copy')
+        if (copied) done()
+        else if (typeof fail === 'function') fail()
       } catch (error) {
-        /* 复制失败就静默 */
+        if (typeof fail === 'function') fail()
+      } finally {
+        if (ta && ta.parentNode) ta.parentNode.removeChild(ta)
       }
     }
 
     // 统一入口：能走异步剪贴板就走，失败退到 execCommand 兜底
-    const copyToClipboard = (text, done) => {
+    const copyToClipboard = (text, done, fail) => {
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done))
+          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done, fail))
           return
         }
       } catch (error) {
         /* 落到 fallback */
       }
-      fallbackCopy(text, done)
+      fallbackCopy(text, done, fail)
     }
 
     const extOf = (name) => {
@@ -634,8 +698,8 @@ window.__ModuleLoader__.load({
       openInNew: 'M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z',
       // 仓库档（GitHub 标 + MD 的 ⋮ / ★ / 文件夹 / 重命名 / 删除）
       repo: 'M12,2A10,10 0 0,0 2,12C2,16.42 4.87,20.17 8.84,21.5C9.34,21.58 9.5,21.27 9.5,21C9.5,20.77 9.5,20.14 9.5,19.31C6.73,19.91 6.14,17.97 6.14,17.97C5.68,16.81 5.03,16.5 5.03,16.5C4.12,15.88 5.1,15.9 5.1,15.9C6.1,15.97 6.63,16.93 6.63,16.93C7.5,18.45 8.97,18 9.54,17.76C9.63,17.11 9.89,16.67 10.17,16.42C7.95,16.17 5.62,15.31 5.62,11.5C5.62,10.39 6,9.5 6.65,8.79C6.55,8.54 6.2,7.5 6.75,6.15C6.75,6.15 7.59,5.88 9.5,7.17C10.29,6.95 11.15,6.84 12,6.84C12.85,6.84 13.71,6.95 14.5,7.17C16.41,5.88 17.25,6.15 17.25,6.15C17.8,7.5 17.45,8.54 17.35,8.79C18,9.5 18.38,10.39 18.38,11.5C18.38,15.32 16.04,16.17 13.82,16.42C14.17,16.74 14.5,17.33 14.5,18.26C14.5,19.6 14.5,20.68 14.5,21C14.5,21.27 14.66,21.59 15.17,21.5C19.14,20.16 22,16.42 22,12A10,10 0 0,0 12,2Z',
-      // 会话档（会话浏览器 / 费用账本）：聊天气泡
-      chat: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z',
+      // 会话档（会话浏览器 / 费用账本）：WSL dsh-session-browser 的 mdiForumOutline
+      forumOutline: 'M15,4V11H5.17L4,12.17V4H15M16,2H3A1,1 0 0,0 2,3V17L6,13H16A1,1 0 0,0 17,12V3A1,1 0 0,0 16,2M21,6H19V15H6V17A1,1 0 0,0 7,18H18L22,22V7A1,1 0 0,0 21,6Z',
       dots: 'M12,16A2,2 0 0,0 14,14A2,2 0 0,0 12,12A2,2 0 0,0 10,14A2,2 0 0,0 12,16M6,16A2,2 0 0,0 8,14A2,2 0 0,0 6,12A2,2 0 0,0 4,14A2,2 0 0,0 6,16M18,16A2,2 0 0,0 20,14A2,2 0 0,0 18,12A2,2 0 0,0 16,14A2,2 0 0,0 18,16Z',
       star: 'M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z',
       folderMultiple: 'M22 4h-8l-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2M2 6H0v14a2 2 0 0 0 2 2h18v-2H2z',
@@ -1651,10 +1715,12 @@ window.__ModuleLoader__.load({
         setNote(null)
         setError(null)
         let priceError = null
+        let nextPrices = null
+        // 价表先抓但先不落 UI；等 POST ledger 返回后再一起 apply，避免刷新中露出“价表已新、账本还旧”的半成品。
         try {
           const priceData = await apiCall(PRICES_ACTION_URL, { method: 'POST' })
           if (!aliveRef.current) return
-          if (priceData.prices) setPrices(priceData.prices)
+          if (priceData && priceData.prices) nextPrices = priceData.prices
         } catch (err) {
           priceError = err
         }
@@ -1662,15 +1728,22 @@ window.__ModuleLoader__.load({
           const data = await apiCall(LEDGER_URL, { method: 'POST' })
           if (!aliveRef.current) return
           applyState(data)
+          if (nextPrices && !(data && data.prices)) setPrices(nextPrices)
           const meta = data.ledger && data.ledger.meta
           const count = data.ledger && data.ledger.sessions ? Object.keys(data.ledger.sessions).length : (meta ? meta.files : 0)
-          let note = meta ? '已重算账本：' + count + ' 个会话、' + meta.events + ' 次调用' : '已重算账本'
-          if (priceError === null) note += '（价表已更新）'
-          else note += '；价表未更新：' + String((priceError && priceError.message) || priceError)
-          setNote(note)
+          let detail = meta ? '已重算账本：' + count + ' 个会话、' + meta.events + ' 次调用' : '已重算账本'
+          if (priceError === null) detail += '（价表已更新）'
+          else detail += '；价表未更新：' + String((priceError && priceError.message) || priceError)
+          setNote({
+            text: priceError === null ? '已重算账本' : '已重算账本（价表未更新）',
+            title: detail,
+          })
           ledgerRevision.bump()
         } catch (err) {
-          if (aliveRef.current) setError('刷新失败：' + String((err && err.message) || err))
+          if (aliveRef.current) {
+            if (nextPrices) setPrices(nextPrices)
+            setError('刷新失败：' + String((err && err.message) || err))
+          }
         } finally {
           if (aliveRef.current) setBusy(null)
         }
@@ -1710,15 +1783,6 @@ window.__ModuleLoader__.load({
       for (const id of ids) sessionIssues[id] = issuesOf(sessions[id])
       const normalRoots = roots.filter((id) => sessionIssues[id].length === 0)
       const abnormalRoots = roots.filter((id) => sessionIssues[id].length > 0)
-      const abnormalIssueCounts = new Map()
-      for (const id of abnormalRoots) {
-        for (const issue of sessionIssues[id]) {
-          abnormalIssueCounts.set(issue, (abnormalIssueCounts.get(issue) || 0) + 1)
-        }
-      }
-      const abnormalIssueText = [...abnormalIssueCounts.entries()]
-        .map(([issue, count]) => issueLabel(issue) + ' ' + count)
-        .join(' · ')
 
       // 会话顺序：含子总计高→低；平时并列看今日；再按最近活跃；最后按标题。
       const titleOf = (id) => String((sessions[id] && sessions[id].title) || '')
@@ -1749,7 +1813,6 @@ window.__ModuleLoader__.load({
         const todayCost = today && Number.isFinite(today.cost) ? today.cost : 0
         const extraParts = []
         const issues = sessionIssues[id] || issuesOf(session)
-        if (issues.length > 0) extraParts.push('异常：' + issues.map(issueLabel).join('、'))
         if (session.archived) extraParts.push('已归档')
         if (session.total && session.total.unpriced) extraParts.push('含未定价模型')
         const expandable = kids.length > 0 || extraParts.length > 0
@@ -1791,6 +1854,14 @@ window.__ModuleLoader__.load({
                 className: 'fe-cb-cwd',
                 title: session.cwd || '没有 cwd',
               }, session.cwd || '—'),
+              issues.length > 0
+                ? h('span', { className: 'fe-cb-issue-tags' },
+                  [...new Set(issues)].map((issue) => h('span', {
+                    key: issue,
+                    className: 'fe-cb-issue-tag',
+                    title: issueLabel(issue),
+                  }, issueLabel(issue))))
+                : null,
             ),
           ),
           open
@@ -1817,7 +1888,6 @@ window.__ModuleLoader__.load({
         && prices.fetchedAt !== (typeof ledger.priceFetchedAt === 'string' ? ledger.priceFetchedAt : '')
       const ledgerOld = !!ledger && Number(ledger.version || 0) < LEDGER_VERSION
 
-      const abnormalMetaText = abnormalRoots.length + ' 个' + (abnormalIssueText ? ' · ' + abnormalIssueText : '')
       const renderAbnormalGroup = () => {
         const open = abnormalOpen
         const toggleAbnormal = () => setAbnormalOpen((value) => !value)
@@ -1827,7 +1897,7 @@ window.__ModuleLoader__.load({
             role: 'button',
             tabIndex: 0,
             'aria-expanded': open,
-            title: '异常会话默认折叠；点开查看' + (abnormalIssueText ? '（' + abnormalIssueText + '）' : ''),
+            title: '异常会话默认折叠；点开查看',
             onClick: toggleAbnormal,
             onKeyDown: (event) => {
               if (event.key === 'Enter' || event.key === ' ') {
@@ -1838,11 +1908,15 @@ window.__ModuleLoader__.load({
           },
             h('span', { className: 'fe-cb-caret' }, h(Icon, { name: open ? 'chevronDown' : 'chevronRight', size: 12 })),
             h('span', { className: 'fe-cb-name' }, '异常会话'),
-            h('span', { className: 'fe-cb-group-meta' }, abnormalMetaText),
+            h('span', { className: 'fe-cb-group-meta' }, abnormalRoots.length + ' 个'),
           ),
           open ? abnormalRoots.map((id) => renderNode(id, 0)) : null,
         )
       }
+
+      const infoHint = busy === 'refresh'
+        ? { text: '正在刷新中…', title: null }
+        : note
 
       let bodyEl
       if (!loaded) bodyEl = h('div', { className: 'fe-cb-empty' }, '读取账本…')
@@ -1858,7 +1932,17 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'fe-cb-panel' },
         h('div', { className: 'fe-cb-bar' },
           h('div', { className: 'fe-cb-info' },
-            h('span', null, ledgerLine),
+            h('div', { className: 'fe-cb-info-line' },
+              h('span', { className: 'fe-cb-info-main' }, ledgerLine),
+              infoHint
+                ? h('span', {
+                  className: 'fe-cb-info-hint',
+                  role: 'status',
+                  'aria-live': 'polite',
+                  title: infoHint.title || undefined,
+                }, infoHint.text)
+                : null,
+            ),
             priceLine ? h('span', null, priceLine) : null,
             priceAhead ? h('span', { className: 'fe-cb-stale' }, '价表比账本新，点「刷新价表与账本」应用') : null,
             ledgerOld ? h('span', { className: 'fe-cb-stale' }, '账本格式较旧，点「刷新价表与账本」升级') : null,
@@ -1870,11 +1954,10 @@ window.__ModuleLoader__.load({
               disabled: busy !== null,
               title: '先抓官方人民币价表，再重扫全部会话日志并重算账本；只在你点击时执行',
               onClick: refreshAll,
-            }, busy === 'refresh' ? '刷新中…' : '刷新价表与账本'),
+            }, '刷新价表与账本'),
           ),
         ),
         error ? h('div', { className: 'fe-cb-msg fe-cb-msg-err' }, error) : null,
-        note ? h('div', { className: 'fe-cb-msg' }, note) : null,
         warnings.length > 0
           ? h('div', { className: 'fe-cb-warns' }, warnings.map((warning, index) => h('div', { key: index, className: 'fe-cb-warn' }, warning)))
           : null,
@@ -1882,12 +1965,14 @@ window.__ModuleLoader__.load({
       )
     }
 
-    // ---------- 输入框下方：当前会话（含子）今日费用 ----------
-    // 只读账本；host 的 session/event 已经在后台把新消耗记进去。
+    // ---------- 输入框下方：今日本会话（含子）费用 + 当前账户余额 ----------
+    // 费用读本地账本；余额走官方 Account Remote，未登录时只显示本会话费用。
     function ComposerCostPill(props) {
       const sessionId = props.sessionId
       const running = props.useSession((snapshot) => snapshot.running)
       const revision = useSyncExternalStore(ledgerRevision.subscribe, ledgerRevision.getSnapshot, ledgerRevision.getSnapshot)
+      const minuteRevision = useSyncExternalStore(minuteTick.subscribe, minuteTick.getSnapshot, minuteTick.getSnapshot)
+      const balanceText = useSyncExternalStore(accountBalance.subscribe, accountBalance.getSnapshot, accountBalance.getSnapshot).text
       const [todayCost, setTodayCost] = useState(null)
       const aliveRef = useRef(true)
       const requestRef = useRef(0)
@@ -1928,7 +2013,7 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         load()
-      }, [load, revision])
+      }, [load, revision, minuteRevision])
 
       useEffect(() => {
         if (wasRunningRef.current === true && running === false) load()
@@ -1939,8 +2024,12 @@ window.__ModuleLoader__.load({
       return h('span', { className: 'fe-costdock' },
         h('span', {
           className: 'fe-costdock-pill',
-          title: '当前会话及全部子会话今日费用',
-        }, '今日 ' + formatYuan(todayCost)))
+          title: '今日本会话及全部子会话费用' + (balanceText ? '；当前 DeepSeek 账户余额（充值）' : ''),
+        },
+        h('span', { className: 'fe-costdock-label' },
+          h('span', { title: '今日本会话及全部子会话费用' }, '今日本会话 ' + formatYuan2(todayCost)),
+          balanceText ? h('span', { className: 'fe-costdock-sep', 'aria-hidden': true }, '·') : null,
+          balanceText ? h('span', { title: '当前 DeepSeek 账户余额（充值钱包）' }, '余额 ' + balanceText) : null)))
     }
 
     // ---------- 主组件 ----------
@@ -2114,7 +2203,7 @@ window.__ModuleLoader__.load({
           showHint('拿不到绝对路径（会话 cwd 还没到）', true)
           return
         }
-        copyToClipboard(text, () => showHint('已复制路径'))
+        copyToClipboard(text, () => showHint('已复制路径'), () => showHint('复制失败，请手动复制', true))
       }
 
       // 拉一层目录
@@ -2799,7 +2888,7 @@ window.__ModuleLoader__.load({
         const el = mediaRef.current
         const t = el && typeof el.currentTime === 'number' ? el.currentTime : mediaTime
         const text = fmtTimecode(t)
-        copyToClipboard(text, () => showHint('已复制 ' + text))
+        copyToClipboard(text, () => showHint('已复制 ' + text), () => showHint('复制失败', true))
       }, [mediaTime, showHint])
 
       // HTML：在系统浏览器的新窗口里打开。发出去的是 HTTP 地址（Host 直出原文），
@@ -3290,6 +3379,7 @@ window.__ModuleLoader__.load({
               'aria-checked': mode === item.id ? 'true' : 'false',
               onClick: () => {
                 setMode(item.id)
+                setHint(null)
                 setMenuOpen(false)
               },
             },
@@ -3319,6 +3409,14 @@ window.__ModuleLoader__.load({
             ? h(CostBrowser, {})
             : h('div', { className: 'fe-tree', ref: treeRef, onScroll: onTreeScroll }, renderTree()),
         previewing ? renderPreview() : null,
+        !previewing && hint
+          ? h('span', {
+            className: 'fe-toast' + (hintIsError ? ' fe-err' : ''),
+            role: 'status',
+            'aria-live': 'polite',
+            title: hint,
+          }, hint)
+          : null,
       )
     }
 
@@ -3374,6 +3472,12 @@ window.__ModuleLoader__.load({
         },
         'rightbar-browsers: styles',
       )
+
+      // 全插件只有一个分钟 timer：余额和输入框今日本会话费用都订阅 minuteTick。
+      ctx.effect(() => {
+        const timer = setInterval(() => minuteTick.bump(), MINUTE_REFRESH_MS)
+        return () => clearInterval(timer)
+      }, 'rightbar-browsers: minute tick')
 
       // officeKit：Host 上装了转换组件（office-kit）才存在。用 ctx.inject 的
       // "可用即注入"形式拿它，而不是写进顶层 inject —— 写死的话缺服务时整个插件
@@ -3467,6 +3571,74 @@ window.__ModuleLoader__.load({
         }
       }
 
+      // 输入框下面的账户余额：读官方 Account 设置页用的同一个 Remote，只认登录账号的充值钱包。
+      // 账号服务可选：当前组合没有 accountUi 时余额保持空白，右栏和本会话费用照常工作。
+      // 余额在建立时读一次，之后每分钟轮询；登录状态变化时立即重读。
+      ctx.inject(['remote', 'remote.account', 'accountUi', 'locale'], (scope) => {
+        try {
+          const accountUi = scope.accountUi
+          const remote = scope.remote
+          const locale = scope.locale
+          if (!accountUi || !remote || !remote.account || typeof remote.account.getBalance !== 'function') return
+          let disposed = false
+          let generation = 0
+          let inFlight = null
+          const invalidate = () => {
+            generation += 1
+            inFlight = null
+            accountBalance.setText('')
+          }
+          const refresh = async () => {
+            if (disposed) return
+            const state = accountUi.getSnapshot()
+            if (!state || state.failed || !state.view || state.view.status !== 'credential-stored') {
+              invalidate()
+              return
+            }
+            if (inFlight) return inFlight
+            const requestGeneration = ++generation
+            const request = (async () => {
+              try {
+                const metadata = accountUi.clientMetadata(locale.getSnapshot().active)
+                const value = unwrap(await remote.account.getBalance(metadata))
+                if (disposed || requestGeneration !== generation) return
+                if (!value || value.__error || value.status !== 'ready') {
+                  accountBalance.setText('')
+                  return
+                }
+                accountBalance.setText(formatAccountBalance(value.value))
+              } catch (error) {
+                if (!disposed && requestGeneration === generation) accountBalance.setText('')
+              }
+            })()
+            inFlight = request
+            try { await request } finally { if (inFlight === request) inFlight = null }
+            return request
+          }
+          scope.on('account-ui/change', (state, reset) => {
+            if (!state || state.failed || !state.view || state.view.status !== 'credential-stored') {
+              invalidate()
+              return
+            }
+            if (reset) {
+              invalidate()
+              void refresh()
+            }
+          })
+          scope.effect(() => {
+            const unsubscribe = minuteTick.subscribe(() => { void refresh() })
+            void refresh()
+            return () => {
+              unsubscribe()
+              disposed = true
+              invalidate()
+            }
+          }, 'rightbar-browsers: account balance')
+        } catch (error) {
+          log('账户余额初始化失败')
+        }
+      })
+
       ctx.slots.inject('rightbar', () =>
         ctx.slots.register(
           {
@@ -3494,7 +3666,7 @@ window.__ModuleLoader__.load({
         ),
       )
 
-      // 输入框下面的今日费用：只排一行字，放在官方 activity/usage 两颗之后。
+      // 输入框下面的今日本会话费用：只排一行字，放在官方 activity/usage 两颗之后。
       ctx.slots.inject('conversation.composer.dock', () =>
         ctx.slots.register(
           { name: 'conversation.composer.dock', id: 'session-cost', order: 2 },

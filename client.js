@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
     const h = react.createElement
     const { useState, useEffect, useRef, useCallback, useSyncExternalStore } = react
 
-    const CSS = "\n/* 面板根：这一列由外壳（dsh-rightbar-shell）提供——位置、列宽、分隔线、背景、\n   标题行都归外壳，这里只负责铺满它给的那块地方。 */\n.fe-panel {\n  position: relative;\n  width: 100%; height: 100%; min-width: 0; max-width: none;\n  display: flex; flex-direction: column;\n  /* ---- 插件自有配色变量(浅色,默认) ---- */\n  --fe-bg: #f4f6f9;           /* 面板背景 */\n  --fe-bg-1: #ffffff;         /* layer-1: 搜索框/行悬停/代码区 */\n  --fe-bg-2: #e9ecf2;         /* layer-2: 行选中/md code */\n  --fe-border: #d7dbe3;       /* border-l1 */\n  --fe-border-2: #c3c9d4;     /* border-l2 */\n  --fe-fg: #1f2430;           /* 主文字 */\n  --fe-fg-2: #5c6470;         /* 次要文字 */\n  --fe-accent: #4d6bfe;       /* 品牌蓝 */\n  --fe-ok: #18a058;\n  --fe-err: #d03050;\n  --fe-warn: #b45309;\n  --fe-shadow: rgba(0,0,0,.12);\n  --fe-hl-comment: #6b7280; --fe-hl-string: #2e7d32; --fe-hl-number: #b45309;\n  --fe-hl-keyword: #7c3aed; --fe-hl-builtin: #0e7490; --fe-hl-type: #b45309;\n  --fe-hl-func: #1d4ed8; --fe-hl-prop: #be185d; --fe-hl-operator: #374151;\n  --fe-hl-attr: #b45309; --fe-hl-directive: #7c3aed;\n  background: transparent;\n  color: var(--fe-fg);\n  font-size: 13px; line-height: 1.45;\n  pointer-events: auto;\n  box-sizing: border-box;\n}\n/* ---- 深色方案(点太阳/月亮按钮切换;参考 DSH 官方配色 #1B1B1C/#2D2D2E/#679EFE) ---- */\n.fe-panel.fe-theme-dark {\n  --fe-bg: #1B1B1C;\n  --fe-bg-1: #2D2D2E;\n  --fe-bg-2: #2D2D2E;\n  --fe-border: #3a3a3b;\n  --fe-border-2: #4a4a4c;\n  --fe-fg: #e8eaee;\n  --fe-fg-2: #9aa2ad;\n  --fe-accent: #679EFE;\n  --fe-ok: #63c99a;\n  --fe-err: #f07178;\n  --fe-warn: #e5b13a;\n  --fe-shadow: rgba(0,0,0,.5);\n  --fe-hl-comment: #7f848e; --fe-hl-string: #98c379; --fe-hl-number: #d19a66;\n  --fe-hl-keyword: #c678dd; --fe-hl-builtin: #56b6c2; --fe-hl-type: #e5c07b;\n  --fe-hl-func: #61afef; --fe-hl-prop: #e06c75; --fe-hl-operator: #abb2bf;\n  --fe-hl-attr: #d19a66; --fe-hl-directive: #c678dd;\n}\n.fe-panel * { box-sizing: border-box; }\n/* 面板根容器：必须显式撑满，否则会缩成内容宽（跟列宽脱节）。 */\n.fe-overlay-root { width: 100%; height: 100%; min-width: 0; display: flex; flex-direction: column; }\n.fe-header {\n  display: flex; align-items: center; gap: 2px;\n  padding: 7px 8px;\n  border-bottom: 1px solid var(--fe-border);\n  flex: none;\n}\n.fe-title { font-weight: 600; flex: 1; padding: 0 4px; }\n.fe-iconbtn {\n  display: flex; align-items: center; justify-content: center;\n  width: 28px; height: 28px; padding: 0;\n  border: none; border-radius: 7px;\n  background: transparent;\n  /* 这些按钮现在长在外壳的标题行里（不在 .fe-panel 内），\n     --fe-* 那套变量在那里是不存在的 —— 所以以官方主题令牌为准，\n     这样和外壳自己的关闭按钮、以及预览页里的同类按钮完全一致。 */\n  color: var(--rb-fg-2, var(--fe-fg-2));\n  cursor: pointer;\n}\n.fe-iconbtn:hover { background: rgba(127,127,127,.16); color: var(--rb-fg, var(--fe-fg)); }\n.fe-iconbtn-on { color: var(--rb-accent, var(--fe-accent)); }\n/* 武装态：同一个按钮变实心警示色 —— 含义是\"再点一次才执行\"。\n   有未保存改动时，\"会丢改动\"的那几个按钮第一次点击只进入这个状态。 */\n.fe-iconbtn.fe-armed { color: #fff; background: var(--fe-err); border-radius: 7px; }\n.fe-iconbtn.fe-armed:hover { color: #fff; background: var(--fe-err); }\n/* 只读标记：长在按钮位、但按不动（Word 视图的\"划掉的铅笔\"）。\n   悬浮不给反馈，免得看起来像能点。 */\n.fe-iconbtn-static { cursor: default; color: var(--rb-fg-2, var(--fe-fg-2)); }\n.fe-iconbtn-static:hover { background: 0 0; color: var(--rb-fg-2, var(--fe-fg-2)); }\n/* 标题行里的灰色一句话：只在\"等你再点一次\"或\"磁盘已变\"时出现，平时不占位置 */\n.fe-head-hint { flex: none; margin-right: 4px; font-size: 12px; white-space: nowrap; color: var(--rb-fg-2, var(--fe-fg-2)); }\n.fe-head-hint.fe-err { color: var(--fe-err); }\n.fe-status { padding: 4px 10px; font-size: 11px; flex: none; }\n.fe-status-ok { color: var(--fe-ok); }\n.fe-status-err { color: var(--fe-err); }\n.fe-tree { flex: 1; overflow: auto; padding: 2px 0 8px; user-select: none; }\n.fe-row {\n  display: flex; align-items: center;\n  padding: 2px 8px; margin: 0 4px;\n  border-radius: 5px; cursor: pointer; white-space: nowrap;\n}\n/* 行内间距用外边距、**不用 gap**：gap 会在「名字 / 扩展名」这一对之间也塞进 4px，\n   而这两段本来就是拼成同一个文件名的 —— 短名字看起来就成了「a .md」（用户报的）。\n   只有真正相邻的两个图标元素之间才需要 4px。 */\n.fe-row:hover { background: var(--fe-bg-1); }\n.fe-row-selected { background: var(--fe-bg-2); }\n.fe-row-selected .fe-node-name { color: var(--fe-fg); }\n.fe-chevron {\n  width: 14px; height: 14px; flex: none; margin-right: 4px;\n  display: flex; align-items: center; justify-content: center;\n  color: var(--fe-fg-2);\n}\n.fe-chevron-none { visibility: hidden; }\n.fe-node-icon { display: flex; flex: none; margin-right: 4px; }\n.fe-node-dir { color: var(--fe-accent); }\n.fe-node-file { color: var(--fe-fg-2); }\n/* 名字拆成两段：可收缩的前半段 + 永不收缩的尾巴（尾巴就是扩展名）。\n   为什么要拆：**能放下多少字只有浏览器知道**（列宽、缩进、滚动条、字体都在变），\n   所以不去算宽度，而是把\"必须看见的那一截\"从字符串里拆出来，\n   让布局自己决定前面剩多少 —— 名字窄到极限也只是前半段收掉，扩展名那一截还在。\n   两段紧挨着渲染，宽裕时看起来就是一个完整文件名。\n   （max-width 只是布局兜底：扩展名天然很短，防的是有人写出 .超长扩展名 那种名字。）\n   注意：这段 CSS 是模板字符串，注释里**不许出现反引号**（会让模板提前闭合）。 */\n.fe-node-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.fe-node-tail { flex: 0 0 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }\n.fe-node-size {\n  margin-left: auto; padding-left: 8px; flex: none;\n  color: var(--fe-fg-2); font-size: 11px;\n}\n/* 未使用（历史遗留：曾计划显示相对路径） */\n.fe-node-rel {\n  margin-left: auto; padding-left: 8px; flex: none; max-width: 45%;\n  color: var(--fe-fg-2); font-size: 11px;\n  overflow: hidden; text-overflow: ellipsis;\n}\n.fe-node-loading { margin-left: 4px; color: var(--fe-fg-2); font-size: 11px; }\n/* 目录行右端的「折叠以下全部」：只在真有东西可折的行上渲染，所以不藏 */\n.fe-collapse-btn {\n  display: flex; margin-left: auto; flex: none;\n  width: 20px; height: 20px; padding: 2px;\n  border: none; background: 0 0;\n  color: var(--rb-fg-2, var(--fe-fg-2)); cursor: pointer;\n  align-items: center; justify-content: center;\n}\n.fe-collapse-btn:hover { color: var(--rb-accent, var(--fe-accent)); }\n.fe-node-error { color: var(--fe-err); font-size: 12px; padding: 4px 8px; }\n.fe-empty { color: var(--fe-fg-2); padding: 14px 10px; font-size: 12px; }\n.fe-preview-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }\n/* 预览时把文件树藏起来（注意是藏、不是卸载）：滚动位置和展开状态都留在 DOM 里，\n   返回时才有可能\"目标行已经看得见就不动它\"。 */\n.fe-panel-previewing .fe-tree { display: none; }\n.fe-preview-plain {\n  flex: 1; overflow: auto; margin: 0;\n  padding: 8px 10px;\n  background: var(--fe-bg-1);\n  color: var(--fe-fg);\n  font-family: ui-monospace, SFMono-Regular, Consolas, 'Courier New', monospace;\n  font-size: calc(var(--fe-preview-scale, 1) * 12px); line-height: 1.5;\n  white-space: pre-wrap; word-break: break-word;\n}\n/* 图片视图：默认\"适应宽度\"，点标题行那一格切成原始尺寸（超出就横竖都能滚）。\n   背景加一层很淡的棋盘格 —— 透明底的 png 在深色主题下不然看不出边界。 */\n.fe-image-wrap {\n  flex: 1; overflow: auto; padding: 10px;\n  display: flex; align-items: flex-start; justify-content: center;\n  background-color: var(--fe-bg-1);\n  background-image:\n    linear-gradient(45deg, rgba(127,127,127,.10) 25%, transparent 25%, transparent 75%, rgba(127,127,127,.10) 75%),\n    linear-gradient(45deg, rgba(127,127,127,.10) 25%, transparent 25%, transparent 75%, rgba(127,127,127,.10) 75%);\n  background-size: 16px 16px;\n  background-position: 0 0, 8px 8px;\n}\n/* 原始尺寸：图比面板宽是常态 —— 这时必须左对齐，居中 + 溢出会把左边缘裁掉。 */\n.fe-image-wrap.fe-image-zoom { justify-content: flex-start; }\n.fe-image { max-width: 100%; height: auto; display: block; border-radius: 4px; }\n.fe-image-wrap.fe-image-zoom .fe-image { max-width: none; }\n/* 视频视图：<video> 自带控件（进度条 / 音量 / 全屏），这里只负责摆放；\n   时间码复制收在标题行（见 editor head），播放器下方不再留一条工具栏。\n   字节由 /raw 现取 —— 那条路由支持 Range，能拖进度，且没有体积上限。 */\n.fe-video-wrap {\n  flex: 1; min-height: 0; display: flex; flex-direction: column;\n  background-color: var(--fe-bg-1);\n}\n.fe-video-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }\n.fe-video { max-width: 100%; max-height: 100%; display: block; border-radius: 4px; background: #000; }\n.fe-video-bar {\n  flex: none; display: flex; align-items: center; gap: 8px;\n  padding: 6px 10px; border-top: 1px solid var(--fe-border);\n  color: var(--rb-fg-2, var(--fe-fg-2)); font-size: 12px;\n}\n.fe-video-btn {\n  margin-left: auto; display: inline-flex; align-items: center; gap: 4px;\n  padding: 3px 8px; border-radius: 6px; cursor: pointer;\n  background: transparent; color: inherit; font: inherit;\n  border: 1px solid var(--fe-border);\n}\n.fe-video-btn:hover { background: rgba(127,127,127,.16); }\n.fe-video-btn:active { background: rgba(127,127,127,.26); }\n/* 音频：居中一条播放条，上下留白 */\n.fe-audio-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; background-color: var(--fe-bg-1); }\n.fe-audio-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }\n.fe-audio { width: 100%; max-width: 520px; }\n/* PDF：铺满，滚动交给阅读器自己 */\n.fe-pdf { width: 100%; height: 100%; border: 0; min-height: 0; }\n/* 字体样张：四档字号，看字形、字重、数字宽度 */\n.fe-font-wrap { flex: 1; overflow: auto; padding: 18px 16px; background-color: var(--fe-bg-1); }\n.fe-font-name { font-size: 12px; opacity: .6; margin-bottom: 14px; word-break: break-all; }\n.fe-font-sample {\n  font-family: \"fe-preview-font\", sans-serif;\n  color: var(--rb-fg-1, var(--fe-fg-1));\n  line-height: 1.5; margin-bottom: 14px; word-break: break-word;\n}\n.fe-font-1 { font-size: 40px; }\n.fe-font-2 { font-size: 26px; }\n.fe-font-3 { font-size: 20px; }\n.fe-font-4 { font-size: 14px; opacity: .8; }\n.fe-editor-head {\n  display: flex; align-items: center; gap: 2px;\n  /* 与外壳标题行同高（10 + 28 + 10 = 48），上下留白相等 */\n  padding: 10px 8px; flex: none;\n  border-bottom: 1px solid var(--fe-border);\n  color: var(--rb-fg-2, var(--fe-fg-2)); font-size: 13px;\n}\n.fe-editor-name { font-weight: 600; font-size: 14px; color: var(--rb-fg, var(--fe-fg)); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.fe-btn {\n  padding: 2px 9px; flex: none;\n  border: 1px solid var(--fe-border-2); border-radius: 5px;\n  background: var(--fe-bg-1); color: var(--fe-fg);\n  font-size: 12px; cursor: pointer;\n}\n.fe-btn:hover { border-color: var(--fe-accent); color: var(--fe-accent); }\n.fe-editor-textarea {\n  flex: 1; width: 100%; resize: none;\n  padding: 8px; border: none; outline: none;\n  background: var(--fe-bg-1);\n  color: var(--fe-fg);\n  font-family: ui-monospace, SFMono-Regular, Consolas, 'Courier New', monospace;\n  /* 换行方式必须和只读态（.fe-preview-plain 的 pre-wrap）一致：\n     textarea 默认是软换行，但这里写死了 pre —— 于是同一个文件\"看的时候折行、\n     改的时候不折行\"，版式一进编辑就变，滚动比例也没法在两态之间对应。\n     pre-wrap + break-word 让它和只读态逐行对得上。 */\n  font-size: calc(var(--fe-preview-scale, 1) * 12px); line-height: 1.5;\n  white-space: pre-wrap; word-break: break-word; overflow-wrap: break-word;\n}\n.fe-editor-msg { padding: 10px 12px; font-size: 12px; color: var(--fe-fg-2); }\n.fe-editor-msg.fe-err { color: var(--fe-err); }\n.fe-md, .fe-doc {\n  flex: 1; overflow: auto; padding: 10px 14px;\n  font-size: calc(var(--fe-preview-scale, 1) * 13px); line-height: 1.6; word-break: break-word;\n}\n/* Word 视图（.fe-doc）：版式（居中、缩进、段间距、行距、字号）由 host 从文档里\n   的段落属性读出来写成**行内样式**，所以这里只给容器和表格的底子。 */\n.fe-doc p { margin: 0; }\n.fe-doc table { border-collapse: collapse; margin: 8px 0; width: 100%; font-size: 12.5px; }\n.fe-doc td { border: 1px solid var(--fe-border); padding: 4px 6px; vertical-align: top; }\n.fe-doc td p { margin: 0; }\n.fe-md h1 { font-size: calc(var(--fe-preview-scale, 1) * 20px); margin: 10px 0 6px; }\n.fe-md h2 { font-size: calc(var(--fe-preview-scale, 1) * 17px); margin: 10px 0 6px; }\n.fe-md h3 { font-size: calc(var(--fe-preview-scale, 1) * 15px); margin: 8px 0 4px; }\n.fe-md h4, .fe-md h5, .fe-md h6 { font-size: calc(var(--fe-preview-scale, 1) * 13px); margin: 8px 0 4px; }\n.fe-md p { margin: 6px 0; }\n.fe-md ul, .fe-md ol { margin: 6px 0; padding-left: 22px; }\n.fe-md li { margin: 2px 0; }\n.fe-md strong { font-weight: 700; }\n.fe-md em { font-style: italic; }\n.fe-md del { text-decoration: line-through; }\n.fe-md code {\n  background: var(--fe-bg-2); border-radius: 3px; padding: 1px 4px;\n  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px;\n}\n.fe-md pre {\n  background: var(--fe-bg-2); border: 1px solid var(--fe-border);\n  border-radius: 6px; padding: 8px 10px; overflow: auto; margin: 8px 0;\n}\n.fe-md pre code { background: none; padding: 0; }\n.fe-md a { color: var(--fe-accent); }\n.fe-md blockquote {\n  border-left: 3px solid var(--fe-border-2);\n  margin: 6px 0; padding: 2px 10px;\n  color: var(--fe-fg-2);\n}\n.fe-md hr { border: none; border-top: 1px solid var(--fe-border); margin: 10px 0; }\n.fe-md table { border-collapse: collapse; margin: 8px 0; width: 100%; font-size: 12.5px; }\n.fe-md th, .fe-md td { border: 1px solid var(--fe-border); padding: 4px 8px; text-align: left; }\n.fe-md th { background: var(--fe-bg-2); font-weight: 600; }\n.fe-md table code { font-size: 11.5px; }\n.fe-md input[type=checkbox] { vertical-align: -2px; margin-right: 6px; }\n.fe-md img { max-width: 100%; border-radius: 4px; }\n.fe-hl { tab-size: 4; }\n.fe-hl .fe-tok-c { color: var(--fe-hl-comment); font-style: italic; }\n.fe-hl .fe-tok-s { color: var(--fe-hl-string); }\n.fe-hl .fe-tok-n { color: var(--fe-hl-number); }\n.fe-hl .fe-tok-k { color: var(--fe-hl-keyword); }\n.fe-hl .fe-tok-b { color: var(--fe-hl-builtin); }\n.fe-hl .fe-tok-t { color: var(--fe-hl-type); }\n.fe-hl .fe-tok-f { color: var(--fe-hl-func); }\n.fe-hl .fe-tok-p { color: var(--fe-hl-prop); }\n.fe-hl .fe-tok-o { color: var(--fe-hl-operator); }\n.fe-hl .fe-tok-a { color: var(--fe-hl-attr); }\n.fe-hl .fe-tok-d { color: var(--fe-hl-directive); }\n\n/* --- 新增（外壳侧规则下移）：列面 + 标题行 ---\n   下面这些规则原来长在 dsh-rightbar-shell 里（那套外壳负责标题行、列背景、\n   圆按钮、档位菜单）。本插件现在自己接管 rightbar 这一列，所以把它们搬进来。\n   上面原有的规则一个值都没改；新增规则全部挂在新类名上（.fe-col / .fe-head /\n   .fe-round-btn / …），因此不会覆盖任何既有声明。 */\n.fe-col {\n  /* 列面：跟中栏同一个底色（官方 --dsw-alias-bg-base）。原来用面板自己的\n     --fe-bg（浅 #f4f6f9 / 深 #1B1B1C）会跟左栏和总标题栏连成一片，\n     反而看不出\"这一列是内容区\"。 */\n  background: var(--dsw-alias-bg-base, var(--fe-bg));\n  border-left: 1px solid var(--fe-border);\n  overflow: hidden;\n}\n/* 底色变成中栏白之后，浅色主题下行悬停必须自己算一点灰，否则和白底同色 */\n.fe-col .fe-row:hover { background: color-mix(in srgb, var(--fe-fg) 8%, transparent); }\n/* 标题行：高度与中栏会话标题栏对齐 —— 官方 .header 在\"没有页签\"时是\n   10(上) + 30(标题行) + 10(下) = 50px，外加 0.5px 下边框\n   （ui-conversation/src/client/skeleton/ConversationRoot.module.css:33-38）。\n   28px 的按钮在 30px 的行里居中，所以 min-height 取 50、align-items 用 center。 */\n.fe-head {\n  position: relative; z-index: 10;\n  box-sizing: border-box; flex: none;\n  min-height: 51px; padding: 10px 28px 10px 6px;\n  display: flex; align-items: center; gap: 8px;\n  border-bottom: .5px solid var(--dsw-alias-border-l3, var(--fe-border));\n}\n/* 标题行左端：一个真的按钮盒（图标 + 档位名 + 翻转箭头），形状照 WSL 外壳的\n   .dsh-rb-modebtn（SH-C:533-540）：28px 高、padding 0 8px、圆角 6、hover 灰 .14；\n   菜单展开时按钮保持那块底，读得出来\"是我开着的\"。 */\n.fe-head-title { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; color: var(--fe-fg); font-weight: 600; }\n.fe-mode-btn {\n  display: inline-flex; align-items: center; gap: 6px;\n  height: 28px; padding: 0 8px;\n  border: none; border-radius: 6px; background: 0 0;\n  color: var(--fe-fg); font: inherit; font-size: 14px; font-weight: 400;\n  cursor: pointer;\n}\n.fe-mode-btn:hover, .fe-mode-btn.is-open { background: rgba(127, 127, 127, .14); }\n.fe-mode-icon { display: flex; align-items: center; color: inherit; }\n.fe-head-title-icon { display: flex; align-items: center; color: inherit; }\n/* 标题行右端：左移 16px 抵掉右侧 28px 内边距里多出来的那截，按钮贴视觉右缘 */\n.fe-head-corner { margin-left: auto; margin-right: -16px; display: flex; align-items: center; gap: 2px; }\n.fe-head-actions { display: flex; align-items: center; gap: 2px; }\n/* 标题行按钮：28×28 圆（radius 28px），与外壳原按钮一致；\n   预览头里的 .fe-iconbtn 是 28×28 圆角 7px，两者刻意不同。 */\n.fe-round-btn {\n  display: inline-flex; align-items: center; justify-content: center;\n  width: 28px; height: 28px; padding: 6px;\n  border: none; border-radius: 28px; background: 0 0;\n  color: var(--fe-fg-2); cursor: pointer; flex: none;\n}\n.fe-round-btn:hover { background: rgba(127,127,127,.16); color: var(--fe-fg); }\n.fe-round-btn.is-on { color: var(--fe-accent); }\n/* 预览头里的文件名格：可收缩（原 .fe-editor-name 已给 flex:1 与省略号） */\n.fe-editor-name { min-width: 0; }\n\n/* --- 新增（档位下拉）：现在只有一档，形状照 WSL 外壳 SH-C:542-557 --- */\n.fe-mode-menu {\n  position: absolute; z-index: 20; top: 44px; left: 10px;\n  min-width: 148px; padding: 4px;\n  border: 1px solid var(--dsw-alias-border-l3, var(--fe-border)); border-radius: 8px;\n  background: var(--fe-bg-1); box-shadow: 0 6px 24px rgba(0, 0, 0, .18);\n  display: flex; flex-direction: column; gap: 2px;\n}\n.fe-mode-item {\n  display: block; width: 100%; text-align: left;\n  padding: 6px 10px; border: none; border-radius: 5px;\n  background: 0 0; color: inherit; font: inherit; font-size: 13px;\n  cursor: pointer; white-space: nowrap;\n}\n.fe-mode-item:hover { background: rgba(127, 127, 127, .14); }\n.fe-mode-item.is-current { color: var(--fe-accent); font-weight: 600; }\n.fe-mode-item-icon { display: flex; align-items: center; color: var(--fe-accent); }\n\n/* --- 新增（预览底色只留一个入口） ---\n   原版：纯文本预览自己铺 --fe-bg-1（暗色 #2D2D2E），markdown / docx 什么都不铺、\n   透出列底色（#151517）——同一件事两个来源，暗色下就是两条不同的灰。\n   现在统一成列面（= 中栏色），预览区不再自带底色层。 */\n.fe-col .fe-preview-plain,\n.fe-col .fe-md,\n.fe-col .fe-doc { background: transparent; }\n/* 媒体舞台（图片棋盘格 / 音频 / 字体）保留自己的一层，它们是有意做\"舞台\"的 */\n\n/* --- 新增（预览头接替标题行） ---\n   预览时整列顶部只剩这一行，所以它必须与列标题行同高（51px），\n   否则进出预览时那一行会跳 1~3px；分隔线沿用中栏的令牌。 */\n.fe-editor-head {\n  min-height: 51px;\n  box-sizing: border-box;\n  align-items: center;\n  border-bottom-color: var(--dsw-alias-border-l3, var(--fe-border));\n}\n/* 让位后这一行就是列顶：左右内边距与列标题行一致（左 6 / 右 12），\n   文件名与树上第一级对齐，右端按钮与文件树那行落在同一条竖线上。 */\n.fe-panel-previewing .fe-editor-head { padding-left: 6px; }\n.fe-editor-head { padding: 10px 12px 10px 6px; }\n/* 两行标题的字号统一 14px、字重统一常规（原来是 600，看着像加粗）；\n   左侧留 10px 呼吸，不再顶着列边。 */\n.fe-head-title { font-size: 14px; font-weight: 400; }\n.fe-editor-name { font-weight: 400; }\n.fe-head { padding-left: 10px; }\n.fe-editor-head { padding-left: 10px; }\n.fe-panel-previewing .fe-editor-head { padding-left: 10px; }\n\n/* 全屏：官方那套 fullscreen 绑在它自己的面板上，我们这列是栅格里的普通一列，\n   所以自己做成覆盖整个内容区的浮层（标题栏以下，右侧到底）。 */\n.fe-panel.fe-fullscreen {\n  position: fixed;\n  top: var(--dsh-windows-titlebar-height, 0px);\n  left: 0;\n  right: 0;\n  bottom: 0;\n  z-index: 40;\n  border-left: none;\n  box-shadow: 0 0 0 1px var(--fe-border);\n}\n/* 两行标题共用同一套按钮几何：28×28、正圆、hover 同一个灰。\n   （原版内容区用圆角 7 的方按钮，接管列顶之后同一个位置换形状，看着像两套控件） */\n.fe-editor-head .fe-iconbtn { border-radius: 28px; }\n/* 武装态跟着改成圆，否则警示色会露出方角 */\n.fe-editor-head .fe-iconbtn.fe-armed { border-radius: 28px; }\n\n/* ---------- 仓库档（第二档）：本地分组 + GitHub 仓库卡片 ----------\n   照 WSL 版 dsh-repo-browser 0.1.0 的样式搬来；配色变量沿用 .fe-panel 那一套，\n   所以这里不再重复 --fe-* 定义，深浅主题自动跟 .fe-theme-dark 走。 */\n.fe-rb-panel { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }\n.fe-rb-panel * { box-sizing: border-box; }\n.fe-rb-status { padding: 4px 10px; font-size: 11px; flex: none; }\n.fe-rb-status-ok { color: var(--fe-ok); }\n.fe-rb-status-err { color: var(--fe-err); }\n.fe-rb-body { flex: 1; display: flex; min-height: 0; }\n.fe-rb-groups { width: 150px; flex: none; overflow: auto; border-right: 1px solid var(--fe-border); padding: 6px 4px; user-select: none; }\n.fe-rb-groups-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 6px; color: var(--fe-fg-2); font-size: 11px; }\n.fe-rb-group-new { border: none; background: transparent; color: var(--fe-accent); cursor: pointer; font-size: 12px; padding: 0 2px; line-height: 1; }\n.fe-rb-group { display: flex; align-items: center; gap: 4px; padding: 4px 6px; margin: 1px 0; border-radius: 5px; cursor: pointer; white-space: nowrap; }\n.fe-rb-group:hover { background: var(--fe-bg-2); }\n.fe-rb-group-selected { background: var(--fe-bg-2); color: var(--fe-fg); font-weight: 600; }\n/* 组名吃掉所有空隙，把后面的操作按钮与数字一起挤到右端 */\n.fe-rb-group-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.fe-rb-group .fe-rb-count { color: var(--fe-fg-2); font-size: 11px; }\n.fe-rb-group-op { display: none; border: none; background: transparent; color: var(--fe-fg-2); cursor: pointer; padding: 0 2px; font-size: 12px; line-height: 1; }\n.fe-rb-group:hover .fe-rb-group-op { display: inline-block; }\n.fe-rb-group-op:hover { color: var(--fe-accent); }\n.fe-rb-group-op.danger:hover { color: var(--fe-err); }\n.fe-rb-rename-input { width: 100%; padding: 2px 4px; margin: 2px 0; font-size: 12px; background: var(--fe-bg-1); border: 1px solid var(--fe-accent); border-radius: 4px; color: var(--fe-fg); outline: none; }\n.fe-rb-repos { flex: 1; overflow: auto; padding: 6px; }\n.fe-rb-search { width: 100%; padding: 5px 8px; margin-bottom: 6px; border: 1px solid var(--fe-border); border-radius: 6px; background: var(--fe-bg-1); color: var(--fe-fg); font-size: 12px; outline: none; }\n.fe-rb-search:focus { border-color: var(--fe-accent); }\n.fe-rb-repo { position: relative; display: block; width: 100%; text-align: left; padding: 8px 10px; margin: 2px 0; border: 1px solid var(--fe-border); border-radius: 7px; background: var(--fe-bg-1); color: var(--fe-fg); cursor: pointer; }\n.fe-rb-repo:hover { border-color: var(--fe-accent); }\n.fe-rb-repo-top { display: flex; align-items: center; gap: 6px; }\n.fe-rb-repo-name { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.fe-rb-repo-ts { color: var(--fe-fg-2); font-size: 11px; flex: none; }\n.fe-rb-repo-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }\n.fe-rb-repo-priv { color: var(--fe-ok); font-weight: 400; font-size: 11px; padding: 0 6px; border: 1px solid var(--fe-ok); border-radius: 8px; line-height: 1.5; }\n.fe-rb-repo-fork { color: var(--fe-accent); font-weight: 400; font-size: 11px; padding: 0 6px; border: 1px solid var(--fe-accent); border-radius: 8px; line-height: 1.5; }\n.fe-rb-repo-arch { color: var(--fe-err); font-weight: 400; font-size: 11px; padding: 0 6px; border: 1px solid var(--fe-err); border-radius: 8px; line-height: 1.5; }\n.fe-rb-repo-meta { display: flex; gap: 10px; margin-top: 4px; color: var(--fe-fg-2); font-size: 11px; }\n.fe-rb-repo-desc { margin-top: 4px; color: var(--fe-fg-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }\n.fe-rb-repo-topics { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }\n.fe-rb-topic { color: var(--fe-fg-2); font-weight: 400; font-size: 11px; padding: 0 6px; border: 1px solid var(--fe-border-2); border-radius: 8px; line-height: 1.5; }\n/* 卡片右下角的 ⋮ —— 放在 description/meta 的右侧，绝对定位 */\n.fe-rb-menu-btn { position: absolute; right: 6px; bottom: 6px; display: flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border: none; border-radius: 5px; background: transparent; color: var(--fe-fg-2); cursor: pointer; }\n.fe-rb-menu-btn:hover { background: var(--fe-bg-2); color: var(--fe-fg); }\n.fe-rb-card-menu { position: fixed; z-index: 300; min-width: 190px; max-width: 230px; max-height: 64vh; overflow-y: auto; background: var(--fe-bg-1); border: 1px solid var(--fe-border); border-radius: 8px; box-shadow: 0 8px 24px var(--fe-shadow); padding: 4px; font-size: 12px; color: var(--fe-fg); user-select: none; }\n.fe-rb-card-menu-head { padding: 4px 8px 3px; color: var(--fe-fg-2); font-size: 11px; font-weight: 600; }\n.fe-rb-card-menu-item { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; padding: 5px 8px; border: none; border-radius: 5px; background: transparent; color: var(--fe-fg); cursor: pointer; white-space: nowrap; }\n.fe-rb-card-menu-item:hover { background: var(--fe-bg-2); }\n.fe-rb-card-menu-item .chk { margin-left: auto; color: var(--fe-accent); flex: none; font-size: 12px; }\n.fe-rb-card-menu-sep { height: 1px; background: var(--fe-border); margin: 4px 6px; }\n.fe-rb-card-menu-item.danger { color: var(--fe-err); }\n.fe-rb-card-menu-item.danger:hover { background: var(--fe-err); color: #fff; }\n.fe-rb-empty { color: var(--fe-fg-2); padding: 20px 10px; text-align: center; font-size: 12px; }\n.fe-rb-loading { color: var(--fe-fg-2); padding: 20px 10px; text-align: center; font-size: 12px; }\n/* 第三档：会话浏览器（会话费用账本） */\n.fe-cb-panel { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }\n.fe-cb-panel * { box-sizing: border-box; }\n.fe-cb-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--fe-border); }\n.fe-cb-info { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: var(--fe-fg-2); font-size: 11px; }\n.fe-cb-stale { color: var(--fe-warn); }\n.fe-cb-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }\n.fe-cb-btn { flex: none; padding: 3px 8px; border: 1px solid var(--fe-border); border-radius: 5px; background: var(--fe-bg-1); color: var(--fe-fg); font-size: 12px; cursor: pointer; white-space: nowrap; }\n.fe-cb-btn:hover { background: var(--fe-bg-2); }\n.fe-cb-btn:disabled { opacity: .55; cursor: default; }\n.fe-cb-msg { flex: none; padding: 4px 10px; font-size: 11px; color: var(--fe-fg-2); }\n.fe-cb-msg-err { color: var(--fe-err); }\n.fe-cb-warns { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 4px 8px 2px; }\n.fe-cb-warn { padding: 4px 7px; border-left: 2px solid var(--fe-warn); background: var(--fe-bg-1); color: var(--fe-fg-2); font-size: 11px; line-height: 1.4; border-radius: 3px; }\n.fe-cb-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 0 14px; }\n.fe-cb-node { flex: none; }\n.fe-cb-group { margin-top: 6px; border-top: 1px solid var(--fe-border); padding-top: 2px; }\n.fe-cb-group-head { flex-wrap: wrap; color: var(--fe-fg-2); }\n.fe-cb-group-head .fe-cb-name { flex: 0 0 auto; color: var(--fe-fg-2); font-size: 11.5px; font-weight: 600; }\n.fe-cb-group-meta { flex: none; margin-left: auto; color: var(--fe-fg-2); font-size: 10.5px; }\n.fe-cb-row { display: flex; align-items: center; gap: 5px; margin: 0 4px; padding: 5px 8px; border-radius: 5px; cursor: pointer; user-select: none; }\n.fe-cb-row:hover { background: var(--fe-bg-1); }\n.fe-cb-caret { flex: none; display: flex; align-items: center; color: var(--fe-fg-2); }\n.fe-cb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--fe-fg); }\n.fe-cb-session { display: flex; flex-direction: column; gap: 1px; margin: 0 4px; padding: 5px 8px; border-radius: 5px; cursor: pointer; user-select: none; }\n.fe-cb-session:hover { background: var(--fe-bg-1); }\n.fe-cb-session-static { cursor: default; }\n.fe-cb-session-static:hover { background: transparent; }\n.fe-cb-session-main { display: flex; align-items: center; gap: 5px; min-width: 0; }\n.fe-cb-session-sub { display: flex; align-items: center; min-width: 0; padding-left: 17px; color: var(--fe-fg-2); font-size: 10.5px; line-height: 1.3; }\n.fe-cb-cwd { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.fe-cb-session-metrics { flex: none; display: flex; align-items: center; gap: 10px; margin-left: auto; white-space: nowrap; }\n.fe-cb-total { flex: none; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fe-fg); }\n.fe-cb-today { font-size: 10px; font-weight: 500; color: var(--fe-fg-2); font-variant-numeric: tabular-nums; }\n.fe-cb-extra { margin: 0 4px; padding: 2px 8px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fe-fg-2); font-size: 10.5px; }\n.fe-cb-detail { padding-bottom: 2px; }\n.fe-cb-empty { padding: 22px 12px; text-align: center; color: var(--fe-fg-2); font-size: 12px; }\n\n/* 输入框下方那一行：只显示当前会话（含子）的今日费用，跟官方用量胶囊同款轻读数。 */\n.fe-costdock { display: inline-flex; min-width: 0; font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 1px); line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px)); }\n.fe-costdock-pill { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; white-space: nowrap; }\n";
+    const CSS = "\n/* 面板根：这一列由外壳（dsh-rightbar-shell）提供——位置、列宽、分隔线、背景、\n   标题行都归外壳，这里只负责铺满它给的那块地方。 */\n.fe-panel {\n  position: relative;\n  width: 100%; height: 100%; min-width: 0; max-width: none;\n  display: flex; flex-direction: column;\n  /* ---- 插件自有配色变量(浅色,默认) ---- */\n  --fe-bg: #f4f6f9;           /* 面板背景 */\n  --fe-bg-1: #ffffff;         /* layer-1: 搜索框/行悬停/代码区 */\n  --fe-bg-2: #e9ecf2;         /* layer-2: 行选中/md code */\n  --fe-border: #d7dbe3;       /* border-l1 */\n  --fe-border-2: #c3c9d4;     /* border-l2 */\n  --fe-fg: #1f2430;           /* 主文字 */\n  --fe-fg-2: #5c6470;         /* 次要文字 */\n  --fe-accent: #4d6bfe;       /* 品牌蓝 */\n  --fe-ok: #18a058;\n  --fe-err: #d03050;\n  --fe-warn: #b45309;\n  --fe-shadow: rgba(0,0,0,.12);\n  --fe-hl-comment: #6b7280; --fe-hl-string: #2e7d32; --fe-hl-number: #b45309;\n  --fe-hl-keyword: #7c3aed; --fe-hl-builtin: #0e7490; --fe-hl-type: #b45309;\n  --fe-hl-func: #1d4ed8; --fe-hl-prop: #be185d; --fe-hl-operator: #374151;\n  --fe-hl-attr: #b45309; --fe-hl-directive: #7c3aed;\n  background: transparent;\n  color: var(--fe-fg);\n  font-size: 13px; line-height: 1.45;\n  pointer-events: auto;\n  box-sizing: border-box;\n}\n/* ---- 深色方案(点太阳/月亮按钮切换;参考 DSH 官方配色 #1B1B1C/#2D2D2E/#679EFE) ---- */\n.fe-panel.fe-theme-dark {\n  --fe-bg: #1B1B1C;\n  --fe-bg-1: #2D2D2E;\n  --fe-bg-2: #2D2D2E;\n  --fe-border: #3a3a3b;\n  --fe-border-2: #4a4a4c;\n  --fe-fg: #e8eaee;\n  --fe-fg-2: #9aa2ad;\n  --fe-accent: #679EFE;\n  --fe-ok: #63c99a;\n  --fe-err: #f07178;\n  --fe-warn: #e5b13a;\n  --fe-shadow: rgba(0,0,0,.5);\n  --fe-hl-comment: #7f848e; --fe-hl-string: #98c379; --fe-hl-number: #d19a66;\n  --fe-hl-keyword: #c678dd; --fe-hl-builtin: #56b6c2; --fe-hl-type: #e5c07b;\n  --fe-hl-func: #61afef; --fe-hl-prop: #e06c75; --fe-hl-operator: #abb2bf;\n  --fe-hl-attr: #d19a66; --fe-hl-directive: #c678dd;\n}\n.fe-panel * { box-sizing: border-box; }\n/* 面板根容器：必须显式撑满，否则会缩成内容宽（跟列宽脱节）。 */\n.fe-overlay-root { width: 100%; height: 100%; min-width: 0; display: flex; flex-direction: column; }\n.fe-header {\n  display: flex; align-items: center; gap: 2px;\n  padding: 7px 8px;\n  border-bottom: 1px solid var(--fe-border);\n  flex: none;\n}\n.fe-title { font-weight: 600; flex: 1; padding: 0 4px; }\n.fe-iconbtn {\n  display: flex; align-items: center; justify-content: center;\n  width: 28px; height: 28px; padding: 0;\n  border: none; border-radius: 7px;\n  background: transparent;\n  /* 这些按钮现在长在外壳的标题行里（不在 .fe-panel 内），\n     --fe-* 那套变量在那里是不存在的 —— 所以以官方主题令牌为准，\n     这样和外壳自己的关闭按钮、以及预览页里的同类按钮完全一致。 */\n  color: var(--rb-fg-2, var(--fe-fg-2));\n  cursor: pointer;\n}\n.fe-iconbtn:hover { background: rgba(127,127,127,.16); color: var(--rb-fg, var(--fe-fg)); }\n.fe-iconbtn-on { color: var(--rb-accent, var(--fe-accent)); }\n/* 武装态：同一个按钮变实心警示色 —— 含义是\"再点一次才执行\"。\n   有未保存改动时，\"会丢改动\"的那几个按钮第一次点击只进入这个状态。 */\n.fe-iconbtn.fe-armed { color: #fff; background: var(--fe-err); border-radius: 7px; }\n.fe-iconbtn.fe-armed:hover { color: #fff; background: var(--fe-err); }\n/* 只读标记：长在按钮位、但按不动（Word 视图的\"划掉的铅笔\"）。\n   悬浮不给反馈，免得看起来像能点。 */\n.fe-iconbtn-static { cursor: default; color: var(--rb-fg-2, var(--fe-fg-2)); }\n.fe-iconbtn-static:hover { background: 0 0; color: var(--rb-fg-2, var(--fe-fg-2)); }\n/* 标题行里的灰色一句话：只在\"等你再点一次\"或\"磁盘已变\"时出现，平时不占位置 */\n.fe-head-hint { flex: none; margin-right: 4px; font-size: 12px; white-space: nowrap; color: var(--rb-fg-2, var(--fe-fg-2)); }\n.fe-head-hint.fe-err { color: var(--fe-err); }\n.fe-status { padding: 4px 10px; font-size: 11px; flex: none; }\n.fe-status-ok { color: var(--fe-ok); }\n.fe-status-err { color: var(--fe-err); }\n.fe-toast {\n  position: absolute; left: 50%; bottom: 14px; z-index: 30;\n  transform: translateX(-50%);\n  max-width: calc(100% - 24px);\n  padding: 5px 11px;\n  border: 1px solid var(--fe-border-2); border-radius: 7px;\n  background: var(--fe-bg-1); color: var(--fe-fg);\n  box-shadow: 0 4px 14px var(--fe-shadow);\n  font-size: 12px; line-height: 1.45;\n  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;\n  pointer-events: none;\n}\n.fe-toast.fe-err { color: var(--fe-err); }\n.fe-tree { flex: 1; overflow: auto; padding: 2px 0 8px; user-select: none; }\n.fe-row {\n  display: flex; align-items: center;\n  padding: 2px 8px; margin: 0 4px;\n  border-radius: 5px; cursor: pointer; white-space: nowrap;\n}\n/* 行内间距用外边距、**不用 gap**：gap 会在「名字 / 扩展名」这一对之间也塞进 4px，\n   而这两段本来就是拼成同一个文件名的 —— 短名字看起来就成了「a .md」（用户报的）。\n   只有真正相邻的两个图标元素之间才需要 4px。 */\n.fe-row:hover { background: var(--fe-bg-1); }\n.fe-row-selected { background: var(--fe-bg-2); }\n.fe-row-selected .fe-node-name { color: var(--fe-fg); }\n.fe-chevron {\n  width: 14px; height: 14px; flex: none; margin-right: 4px;\n  display: flex; align-items: center; justify-content: center;\n  color: var(--fe-fg-2);\n}\n.fe-chevron-none { visibility: hidden; }\n.fe-node-icon { display: flex; flex: none; margin-right: 4px; }\n.fe-node-dir { color: var(--fe-accent); }\n.fe-node-file { color: var(--fe-fg-2); }\n/* 名字拆成两段：可收缩的前半段 + 永不收缩的尾巴（尾巴就是扩展名）。\n   为什么要拆：**能放下多少字只有浏览器知道**（列宽、缩进、滚动条、字体都在变），\n   所以不去算宽度，而是把\"必须看见的那一截\"从字符串里拆出来，\n   让布局自己决定前面剩多少 —— 名字窄到极限也只是前半段收掉，扩展名那一截还在。\n   两段紧挨着渲染，宽裕时看起来就是一个完整文件名。\n   （max-width 只是布局兜底：扩展名天然很短，防的是有人写出 .超长扩展名 那种名字。）\n   注意：这段 CSS 是模板字符串，注释里**不许出现反引号**（会让模板提前闭合）。 */\n.fe-node-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.fe-node-tail { flex: 0 0 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }\n.fe-node-size {\n  margin-left: auto; padding-left: 8px; flex: none;\n  color: var(--fe-fg-2); font-size: 11px;\n}\n/* 未使用（历史遗留：曾计划显示相对路径） */\n.fe-node-rel {\n  margin-left: auto; padding-left: 8px; flex: none; max-width: 45%;\n  color: var(--fe-fg-2); font-size: 11px;\n  overflow: hidden; text-overflow: ellipsis;\n}\n.fe-node-loading { margin-left: 4px; color: var(--fe-fg-2); font-size: 11px; }\n/* 目录行右端的「折叠以下全部」：只在真有东西可折的行上渲染，所以不藏 */\n.fe-collapse-btn {\n  display: flex; margin-left: auto; flex: none;\n  width: 20px; height: 20px; padding: 2px;\n  border: none; background: 0 0;\n  color: var(--rb-fg-2, var(--fe-fg-2)); cursor: pointer;\n  align-items: center; justify-content: center;\n}\n.fe-collapse-btn:hover { color: var(--rb-accent, var(--fe-accent)); }\n.fe-node-error { color: var(--fe-err); font-size: 12px; padding: 4px 8px; }\n.fe-empty { color: var(--fe-fg-2); padding: 14px 10px; font-size: 12px; }\n.fe-preview-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }\n/* 预览时把文件树藏起来（注意是藏、不是卸载）：滚动位置和展开状态都留在 DOM 里，\n   返回时才有可能\"目标行已经看得见就不动它\"。 */\n.fe-panel-previewing .fe-tree { display: none; }\n.fe-preview-plain {\n  flex: 1; overflow: auto; margin: 0;\n  padding: 8px 10px;\n  background: var(--fe-bg-1);\n  color: var(--fe-fg);\n  font-family: ui-monospace, SFMono-Regular, Consolas, 'Courier New', monospace;\n  font-size: calc(var(--fe-preview-scale, 1) * 12px); line-height: 1.5;\n  white-space: pre-wrap; word-break: break-word;\n}\n/* 图片视图：默认\"适应宽度\"，点标题行那一格切成原始尺寸（超出就横竖都能滚）。\n   背景加一层很淡的棋盘格 —— 透明底的 png 在深色主题下不然看不出边界。 */\n.fe-image-wrap {\n  flex: 1; overflow: auto; padding: 10px;\n  display: flex; align-items: flex-start; justify-content: center;\n  background-color: var(--fe-bg-1);\n  background-image:\n    linear-gradient(45deg, rgba(127,127,127,.10) 25%, transparent 25%, transparent 75%, rgba(127,127,127,.10) 75%),\n    linear-gradient(45deg, rgba(127,127,127,.10) 25%, transparent 25%, transparent 75%, rgba(127,127,127,.10) 75%);\n  background-size: 16px 16px;\n  background-position: 0 0, 8px 8px;\n}\n/* 原始尺寸：图比面板宽是常态 —— 这时必须左对齐，居中 + 溢出会把左边缘裁掉。 */\n.fe-image-wrap.fe-image-zoom { justify-content: flex-start; }\n.fe-image { max-width: 100%; height: auto; display: block; border-radius: 4px; }\n.fe-image-wrap.fe-image-zoom .fe-image { max-width: none; }\n/* 视频视图：<video> 自带控件（进度条 / 音量 / 全屏），这里只负责摆放；\n   时间码复制收在标题行（见 editor head），播放器下方不再留一条工具栏。\n   字节由 /raw 现取 —— 那条路由支持 Range，能拖进度，且没有体积上限。 */\n.fe-video-wrap {\n  flex: 1; min-height: 0; display: flex; flex-direction: column;\n  background-color: var(--fe-bg-1);\n}\n.fe-video-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }\n.fe-video { max-width: 100%; max-height: 100%; display: block; border-radius: 4px; background: #000; }\n.fe-video-bar {\n  flex: none; display: flex; align-items: center; gap: 8px;\n  padding: 6px 10px; border-top: 1px solid var(--fe-border);\n  color: var(--rb-fg-2, var(--fe-fg-2)); font-size: 12px;\n}\n.fe-video-btn {\n  margin-left: auto; display: inline-flex; align-items: center; gap: 4px;\n  padding: 3px 8px; border-radius: 6px; cursor: pointer;\n  background: transparent; color: inherit; font: inherit;\n  border: 1px solid var(--fe-border);\n}\n.fe-video-btn:hover { background: rgba(127,127,127,.16); }\n.fe-video-btn:active { background: rgba(127,127,127,.26); }\n/* 音频：居中一条播放条，上下留白 */\n.fe-audio-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; background-color: var(--fe-bg-1); }\n.fe-audio-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }\n.fe-audio { width: 100%; max-width: 520px; }\n/* PDF：铺满，滚动交给阅读器自己 */\n.fe-pdf { width: 100%; height: 100%; border: 0; min-height: 0; }\n/* 字体样张：四档字号，看字形、字重、数字宽度 */\n.fe-font-wrap { flex: 1; overflow: auto; padding: 18px 16px; background-color: var(--fe-bg-1); }\n.fe-font-name { font-size: 12px; opacity: .6; margin-bottom: 14px; word-break: break-all; }\n.fe-font-sample {\n  font-family: \"fe-preview-font\", sans-serif;\n  color: var(--rb-fg-1, var(--fe-fg-1));\n  line-height: 1.5; margin-bottom: 14px; word-break: break-word;\n}\n.fe-font-1 { font-size: 40px; }\n.fe-font-2 { font-size: 26px; }\n.fe-font-3 { font-size: 20px; }\n.fe-font-4 { font-size: 14px; opacity: .8; }\n.fe-editor-head {\n  display: flex; align-items: center; gap: 2px;\n  /* 与外壳标题行同高（10 + 28 + 10 = 48），上下留白相等 */\n  padding: 10px 8px; flex: none;\n  border-bottom: 1px solid var(--fe-border);\n  color: var(--rb-fg-2, var(--fe-fg-2)); font-size: 13px;\n}\n.fe-editor-name { font-weight: 600; font-size: 14px; color: var(--rb-fg, var(--fe-fg)); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.fe-btn {\n  padding: 2px 9px; flex: none;\n  border: 1px solid var(--fe-border-2); border-radius: 5px;\n  background: var(--fe-bg-1); color: var(--fe-fg);\n  font-size: 12px; cursor: pointer;\n}\n.fe-btn:hover { border-color: var(--fe-accent); color: var(--fe-accent); }\n.fe-editor-textarea {\n  flex: 1; width: 100%; resize: none;\n  padding: 8px; border: none; outline: none;\n  background: var(--fe-bg-1);\n  color: var(--fe-fg);\n  font-family: ui-monospace, SFMono-Regular, Consolas, 'Courier New', monospace;\n  /* 换行方式必须和只读态（.fe-preview-plain 的 pre-wrap）一致：\n     textarea 默认是软换行，但这里写死了 pre —— 于是同一个文件\"看的时候折行、\n     改的时候不折行\"，版式一进编辑就变，滚动比例也没法在两态之间对应。\n     pre-wrap + break-word 让它和只读态逐行对得上。 */\n  font-size: calc(var(--fe-preview-scale, 1) * 12px); line-height: 1.5;\n  white-space: pre-wrap; word-break: break-word; overflow-wrap: break-word;\n}\n.fe-editor-msg { padding: 10px 12px; font-size: 12px; color: var(--fe-fg-2); }\n.fe-editor-msg.fe-err { color: var(--fe-err); }\n.fe-md, .fe-doc {\n  flex: 1; overflow: auto; padding: 10px 14px;\n  font-size: calc(var(--fe-preview-scale, 1) * 13px); line-height: 1.6; word-break: break-word;\n}\n/* Word 视图（.fe-doc）：版式（居中、缩进、段间距、行距、字号）由 host 从文档里\n   的段落属性读出来写成**行内样式**，所以这里只给容器和表格的底子。 */\n.fe-doc p { margin: 0; }\n.fe-doc table { border-collapse: collapse; margin: 8px 0; width: 100%; font-size: 12.5px; }\n.fe-doc td { border: 1px solid var(--fe-border); padding: 4px 6px; vertical-align: top; }\n.fe-doc td p { margin: 0; }\n.fe-md h1 { font-size: calc(var(--fe-preview-scale, 1) * 20px); margin: 10px 0 6px; }\n.fe-md h2 { font-size: calc(var(--fe-preview-scale, 1) * 17px); margin: 10px 0 6px; }\n.fe-md h3 { font-size: calc(var(--fe-preview-scale, 1) * 15px); margin: 8px 0 4px; }\n.fe-md h4, .fe-md h5, .fe-md h6 { font-size: calc(var(--fe-preview-scale, 1) * 13px); margin: 8px 0 4px; }\n.fe-md p { margin: 6px 0; }\n.fe-md ul, .fe-md ol { margin: 6px 0; padding-left: 22px; }\n.fe-md li { margin: 2px 0; }\n.fe-md strong { font-weight: 700; }\n.fe-md em { font-style: italic; }\n.fe-md del { text-decoration: line-through; }\n.fe-md code {\n  background: var(--fe-bg-2); border-radius: 3px; padding: 1px 4px;\n  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px;\n}\n.fe-md pre {\n  background: var(--fe-bg-2); border: 1px solid var(--fe-border);\n  border-radius: 6px; padding: 8px 10px; overflow: auto; margin: 8px 0;\n}\n.fe-md pre code { background: none; padding: 0; }\n.fe-md a { color: var(--fe-accent); }\n.fe-md blockquote {\n  border-left: 3px solid var(--fe-border-2);\n  margin: 6px 0; padding: 2px 10px;\n  color: var(--fe-fg-2);\n}\n.fe-md hr { border: none; border-top: 1px solid var(--fe-border); margin: 10px 0; }\n.fe-md table { border-collapse: collapse; margin: 8px 0; width: 100%; font-size: 12.5px; }\n.fe-md th, .fe-md td { border: 1px solid var(--fe-border); padding: 4px 8px; text-align: left; }\n.fe-md th { background: var(--fe-bg-2); font-weight: 600; }\n.fe-md table code { font-size: 11.5px; }\n.fe-md input[type=checkbox] { vertical-align: -2px; margin-right: 6px; }\n.fe-md img { max-width: 100%; border-radius: 4px; }\n.fe-hl { tab-size: 4; }\n.fe-hl .fe-tok-c { color: var(--fe-hl-comment); font-style: italic; }\n.fe-hl .fe-tok-s { color: var(--fe-hl-string); }\n.fe-hl .fe-tok-n { color: var(--fe-hl-number); }\n.fe-hl .fe-tok-k { color: var(--fe-hl-keyword); }\n.fe-hl .fe-tok-b { color: var(--fe-hl-builtin); }\n.fe-hl .fe-tok-t { color: var(--fe-hl-type); }\n.fe-hl .fe-tok-f { color: var(--fe-hl-func); }\n.fe-hl .fe-tok-p { color: var(--fe-hl-prop); }\n.fe-hl .fe-tok-o { color: var(--fe-hl-operator); }\n.fe-hl .fe-tok-a { color: var(--fe-hl-attr); }\n.fe-hl .fe-tok-d { color: var(--fe-hl-directive); }\n\n/* --- 新增（外壳侧规则下移）：列面 + 标题行 ---\n   下面这些规则原来长在 dsh-rightbar-shell 里（那套外壳负责标题行、列背景、\n   圆按钮、档位菜单）。本插件现在自己接管 rightbar 这一列，所以把它们搬进来。\n   上面原有的规则一个值都没改；新增规则全部挂在新类名上（.fe-col / .fe-head /\n   .fe-round-btn / …），因此不会覆盖任何既有声明。 */\n.fe-col {\n  /* 列面：跟中栏同一个底色（官方 --dsw-alias-bg-base）。原来用面板自己的\n     --fe-bg（浅 #f4f6f9 / 深 #1B1B1C）会跟左栏和总标题栏连成一片，\n     反而看不出\"这一列是内容区\"。 */\n  background: var(--dsw-alias-bg-base, var(--fe-bg));\n  border-left: 1px solid var(--fe-border);\n  overflow: hidden;\n}\n/* 底色变成中栏白之后，浅色主题下行悬停必须自己算一点灰，否则和白底同色 */\n.fe-col .fe-row:hover { background: color-mix(in srgb, var(--fe-fg) 8%, transparent); }\n/* 标题行：高度与中栏会话标题栏对齐 —— 官方 .header 在\"没有页签\"时是\n   10(上) + 30(标题行) + 10(下) = 50px，外加 0.5px 下边框\n   （ui-conversation/src/client/skeleton/ConversationRoot.module.css:33-38）。\n   28px 的按钮在 30px 的行里居中，所以 min-height 取 50、align-items 用 center。 */\n.fe-head {\n  position: relative; z-index: 10;\n  box-sizing: border-box; flex: none;\n  min-height: 51px; padding: 10px 28px 10px 6px;\n  display: flex; align-items: center; gap: 8px;\n  border-bottom: .5px solid var(--dsw-alias-border-l3, var(--fe-border));\n}\n/* 标题行左端：一个真的按钮盒（图标 + 档位名 + 翻转箭头），形状照 WSL 外壳的\n   .dsh-rb-modebtn（SH-C:533-540）：28px 高、padding 0 8px、圆角 6、hover 灰 .14；\n   菜单展开时按钮保持那块底，读得出来\"是我开着的\"。 */\n.fe-head-title { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; color: var(--fe-fg); font-weight: 600; }\n.fe-mode-btn {\n  display: inline-flex; align-items: center; gap: 6px;\n  height: 28px; padding: 0 8px;\n  border: none; border-radius: 6px; background: 0 0;\n  color: var(--fe-fg); font: inherit; font-size: 14px; font-weight: 400;\n  cursor: pointer;\n}\n.fe-mode-btn:hover, .fe-mode-btn.is-open { background: rgba(127, 127, 127, .14); }\n.fe-mode-icon { display: flex; align-items: center; color: inherit; }\n.fe-head-title-icon { display: flex; align-items: center; color: inherit; }\n/* 标题行右端：左移 16px 抵掉右侧 28px 内边距里多出来的那截，按钮贴视觉右缘 */\n.fe-head-corner { margin-left: auto; margin-right: -16px; display: flex; align-items: center; gap: 2px; }\n.fe-head-actions { display: flex; align-items: center; gap: 2px; }\n/* 标题行按钮：28×28 圆（radius 28px），与外壳原按钮一致；\n   预览头里的 .fe-iconbtn 是 28×28 圆角 7px，两者刻意不同。 */\n.fe-round-btn {\n  display: inline-flex; align-items: center; justify-content: center;\n  width: 28px; height: 28px; padding: 6px;\n  border: none; border-radius: 28px; background: 0 0;\n  color: var(--fe-fg-2); cursor: pointer; flex: none;\n}\n.fe-round-btn:hover { background: rgba(127,127,127,.16); color: var(--fe-fg); }\n.fe-round-btn.is-on { color: var(--fe-accent); }\n/* 预览头里的文件名格：可收缩（原 .fe-editor-name 已给 flex:1 与省略号） */\n.fe-editor-name { min-width: 0; }\n\n/* --- 新增（档位下拉）：现在只有一档，形状照 WSL 外壳 SH-C:542-557 --- */\n.fe-mode-menu {\n  position: absolute; z-index: 20; top: 44px; left: 10px;\n  min-width: 148px; padding: 4px;\n  border: 1px solid var(--dsw-alias-border-l3, var(--fe-border)); border-radius: 8px;\n  background: var(--fe-bg-1); box-shadow: 0 6px 24px rgba(0, 0, 0, .18);\n  display: flex; flex-direction: column; gap: 2px;\n}\n.fe-mode-item {\n  display: block; width: 100%; text-align: left;\n  padding: 6px 10px; border: none; border-radius: 5px;\n  background: 0 0; color: inherit; font: inherit; font-size: 13px;\n  cursor: pointer; white-space: nowrap;\n}\n.fe-mode-item:hover { background: rgba(127, 127, 127, .14); }\n.fe-mode-item.is-current { color: var(--fe-accent); font-weight: 600; }\n.fe-mode-item-icon { display: flex; align-items: center; color: var(--fe-accent); }\n\n/* --- 新增（预览底色只留一个入口） ---\n   原版：纯文本预览自己铺 --fe-bg-1（暗色 #2D2D2E），markdown / docx 什么都不铺、\n   透出列底色（#151517）——同一件事两个来源，暗色下就是两条不同的灰。\n   现在统一成列面（= 中栏色），预览区不再自带底色层。 */\n.fe-col .fe-preview-plain,\n.fe-col .fe-md,\n.fe-col .fe-doc { background: transparent; }\n/* 媒体舞台（图片棋盘格 / 音频 / 字体）保留自己的一层，它们是有意做\"舞台\"的 */\n\n/* --- 新增（预览头接替标题行） ---\n   预览时整列顶部只剩这一行，所以它必须与列标题行同高（51px），\n   否则进出预览时那一行会跳 1~3px；分隔线沿用中栏的令牌。 */\n.fe-editor-head {\n  min-height: 51px;\n  box-sizing: border-box;\n  align-items: center;\n  border-bottom-color: var(--dsw-alias-border-l3, var(--fe-border));\n}\n/* 让位后这一行就是列顶：左右内边距与列标题行一致（左 6 / 右 12），\n   文件名与树上第一级对齐，右端按钮与文件树那行落在同一条竖线上。 */\n.fe-panel-previewing .fe-editor-head { padding-left: 6px; }\n.fe-editor-head { padding: 10px 12px 10px 6px; }\n/* 两行标题的字号统一 14px、字重统一常规（原来是 600，看着像加粗）；\n   左侧留 10px 呼吸，不再顶着列边。 */\n.fe-head-title { font-size: 14px; font-weight: 400; }\n.fe-editor-name { font-weight: 400; }\n.fe-head { padding-left: 10px; }\n.fe-editor-head { padding-left: 10px; }\n.fe-panel-previewing .fe-editor-head { padding-left: 10px; }\n\n/* 全屏：官方那套 fullscreen 绑在它自己的面板上，我们这列是栅格里的普通一列，\n   所以自己做成覆盖整个内容区的浮层（标题栏以下，右侧到底）。 */\n.fe-panel.fe-fullscreen {\n  position: fixed;\n  top: var(--dsh-windows-titlebar-height, 0px);\n  left: 0;\n  right: 0;\n  bottom: 0;\n  z-index: 40;\n  border-left: none;\n  box-shadow: 0 0 0 1px var(--fe-border);\n}\n/* 两行标题共用同一套按钮几何：28×28、正圆、hover 同一个灰。\n   （原版内容区用圆角 7 的方按钮，接管列顶之后同一个位置换形状，看着像两套控件） */\n.fe-editor-head .fe-iconbtn { border-radius: 28px; }\n/* 武装态跟着改成圆，否则警示色会露出方角 */\n.fe-editor-head .fe-iconbtn.fe-armed { border-radius: 28px; }\n\n/* ---------- 仓库档（第二档）：本地分组 + GitHub 仓库卡片 ----------\n   照 WSL 版 dsh-repo-browser 0.1.0 的样式搬来；配色变量沿用 .fe-panel 那一套，\n   所以这里不再重复 --fe-* 定义，深浅主题自动跟 .fe-theme-dark 走。 */\n.fe-rb-panel { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }\n.fe-rb-panel * { box-sizing: border-box; }\n.fe-rb-status { padding: 4px 10px; font-size: 11px; flex: none; }\n.fe-rb-status-ok { color: var(--fe-ok); }\n.fe-rb-status-err { color: var(--fe-err); }\n.fe-rb-body { flex: 1; display: flex; min-height: 0; }\n.fe-rb-groups { width: 150px; flex: none; overflow: auto; border-right: 1px solid var(--fe-border); padding: 6px 4px; user-select: none; }\n.fe-rb-groups-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 6px; color: var(--fe-fg-2); font-size: 11px; }\n.fe-rb-group-new { border: none; background: transparent; color: var(--fe-accent); cursor: pointer; font-size: 12px; padding: 0 2px; line-height: 1; }\n.fe-rb-group { display: flex; align-items: center; gap: 4px; padding: 4px 6px; margin: 1px 0; border-radius: 5px; cursor: pointer; white-space: nowrap; }\n.fe-rb-group:hover { background: var(--fe-bg-2); }\n.fe-rb-group-selected { background: var(--fe-bg-2); color: var(--fe-fg); font-weight: 600; }\n/* 组名吃掉所有空隙，把后面的操作按钮与数字一起挤到右端 */\n.fe-rb-group-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.fe-rb-group .fe-rb-count { color: var(--fe-fg-2); font-size: 11px; }\n.fe-rb-group-op { display: none; border: none; background: transparent; color: var(--fe-fg-2); cursor: pointer; padding: 0 2px; font-size: 12px; line-height: 1; }\n.fe-rb-group:hover .fe-rb-group-op { display: inline-block; }\n.fe-rb-group-op:hover { color: var(--fe-accent); }\n.fe-rb-group-op.danger:hover { color: var(--fe-err); }\n.fe-rb-rename-input { width: 100%; padding: 2px 4px; margin: 2px 0; font-size: 12px; background: var(--fe-bg-1); border: 1px solid var(--fe-accent); border-radius: 4px; color: var(--fe-fg); outline: none; }\n.fe-rb-repos { flex: 1; overflow: auto; padding: 6px; }\n.fe-rb-search { width: 100%; padding: 5px 8px; margin-bottom: 6px; border: 1px solid var(--fe-border); border-radius: 6px; background: var(--fe-bg-1); color: var(--fe-fg); font-size: 12px; outline: none; }\n.fe-rb-search:focus { border-color: var(--fe-accent); }\n.fe-rb-repo { position: relative; display: block; width: 100%; text-align: left; padding: 8px 10px; margin: 2px 0; border: 1px solid var(--fe-border); border-radius: 7px; background: var(--fe-bg-1); color: var(--fe-fg); cursor: pointer; }\n.fe-rb-repo:hover { border-color: var(--fe-accent); }\n.fe-rb-repo-top { display: flex; align-items: center; gap: 6px; }\n.fe-rb-repo-name { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.fe-rb-repo-ts { color: var(--fe-fg-2); font-size: 11px; flex: none; }\n.fe-rb-repo-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }\n.fe-rb-repo-priv { color: var(--fe-ok); font-weight: 400; font-size: 11px; padding: 0 6px; border: 1px solid var(--fe-ok); border-radius: 8px; line-height: 1.5; }\n.fe-rb-repo-fork { color: var(--fe-accent); font-weight: 400; font-size: 11px; padding: 0 6px; border: 1px solid var(--fe-accent); border-radius: 8px; line-height: 1.5; }\n.fe-rb-repo-arch { color: var(--fe-err); font-weight: 400; font-size: 11px; padding: 0 6px; border: 1px solid var(--fe-err); border-radius: 8px; line-height: 1.5; }\n.fe-rb-repo-meta { display: flex; gap: 10px; margin-top: 4px; color: var(--fe-fg-2); font-size: 11px; }\n.fe-rb-repo-desc { margin-top: 4px; color: var(--fe-fg-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }\n.fe-rb-repo-topics { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }\n.fe-rb-topic { color: var(--fe-fg-2); font-weight: 400; font-size: 11px; padding: 0 6px; border: 1px solid var(--fe-border-2); border-radius: 8px; line-height: 1.5; }\n/* 卡片右下角的 ⋮ —— 放在 description/meta 的右侧，绝对定位 */\n.fe-rb-menu-btn { position: absolute; right: 6px; bottom: 6px; display: flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border: none; border-radius: 5px; background: transparent; color: var(--fe-fg-2); cursor: pointer; }\n.fe-rb-menu-btn:hover { background: var(--fe-bg-2); color: var(--fe-fg); }\n.fe-rb-card-menu { position: fixed; z-index: 300; min-width: 190px; max-width: 230px; max-height: 64vh; overflow-y: auto; background: var(--fe-bg-1); border: 1px solid var(--fe-border); border-radius: 8px; box-shadow: 0 8px 24px var(--fe-shadow); padding: 4px; font-size: 12px; color: var(--fe-fg); user-select: none; }\n.fe-rb-card-menu-head { padding: 4px 8px 3px; color: var(--fe-fg-2); font-size: 11px; font-weight: 600; }\n.fe-rb-card-menu-item { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; padding: 5px 8px; border: none; border-radius: 5px; background: transparent; color: var(--fe-fg); cursor: pointer; white-space: nowrap; }\n.fe-rb-card-menu-item:hover { background: var(--fe-bg-2); }\n.fe-rb-card-menu-item .chk { margin-left: auto; color: var(--fe-accent); flex: none; font-size: 12px; }\n.fe-rb-card-menu-sep { height: 1px; background: var(--fe-border); margin: 4px 6px; }\n.fe-rb-card-menu-item.danger { color: var(--fe-err); }\n.fe-rb-card-menu-item.danger:hover { background: var(--fe-err); color: #fff; }\n.fe-rb-empty { color: var(--fe-fg-2); padding: 20px 10px; text-align: center; font-size: 12px; }\n.fe-rb-loading { color: var(--fe-fg-2); padding: 20px 10px; text-align: center; font-size: 12px; }\n/* 第三档：会话浏览器（会话费用账本） */\n.fe-cb-panel { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }\n.fe-cb-panel * { box-sizing: border-box; }\n.fe-cb-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--fe-border); }\n.fe-cb-info { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: var(--fe-fg-2); font-size: 11px; }\n.fe-cb-info-line { display: flex; align-items: center; gap: 8px; min-width: 0; }\n.fe-cb-info-main { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.fe-cb-info-hint { flex: 0 0 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fe-fg); }\n.fe-cb-stale { color: var(--fe-warn); }\n.fe-cb-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }\n.fe-cb-btn { flex: none; padding: 3px 8px; border: 1px solid var(--fe-border); border-radius: 5px; background: var(--fe-bg-1); color: var(--fe-fg); font-size: 12px; cursor: pointer; white-space: nowrap; }\n.fe-cb-btn:hover { background: var(--fe-bg-2); }\n.fe-cb-btn:disabled { opacity: .55; cursor: default; }\n.fe-cb-msg { flex: none; padding: 4px 10px; font-size: 11px; color: var(--fe-fg-2); }\n.fe-cb-msg-err { color: var(--fe-err); }\n.fe-cb-warns { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 4px 8px 2px; }\n.fe-cb-warn { padding: 4px 7px; border-left: 2px solid var(--fe-warn); background: var(--fe-bg-1); color: var(--fe-fg-2); font-size: 11px; line-height: 1.4; border-radius: 3px; }\n.fe-cb-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 0 14px; }\n.fe-cb-node { flex: none; }\n.fe-cb-group { margin-top: 6px; border-top: 1px solid var(--fe-border); padding-top: 2px; }\n.fe-cb-group-head { flex-wrap: wrap; color: var(--fe-fg-2); }\n.fe-cb-group-head .fe-cb-name { flex: 0 0 auto; color: var(--fe-fg-2); font-size: 11.5px; font-weight: 600; }\n.fe-cb-group-meta { flex: none; margin-left: auto; color: var(--fe-fg-2); font-size: 10.5px; }\n.fe-cb-row { display: flex; align-items: center; gap: 5px; margin: 0 4px; padding: 5px 8px; border-radius: 5px; cursor: pointer; user-select: none; }\n.fe-cb-row:hover { background: var(--fe-bg-1); }\n.fe-cb-caret { flex: none; display: flex; align-items: center; color: var(--fe-fg-2); }\n.fe-cb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--fe-fg); }\n.fe-cb-session { display: flex; flex-direction: column; gap: 1px; margin: 0 4px; padding: 5px 8px; border-radius: 5px; cursor: pointer; user-select: none; }\n.fe-cb-session:hover { background: var(--fe-bg-1); }\n.fe-cb-session-static { cursor: default; }\n.fe-cb-session-static:hover { background: transparent; }\n.fe-cb-session-main { display: flex; align-items: center; gap: 5px; min-width: 0; }\n.fe-cb-session-sub { display: flex; flex-wrap: wrap; row-gap: 2px; align-items: center; min-width: 0; padding-left: 17px; color: var(--fe-fg-2); font-size: 10.5px; line-height: 1.3; }\n.fe-cb-cwd { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fe-accent); }\n.fe-cb-issue-tags { flex: 0 0 auto; max-width: 100%; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 6px; }\n.fe-cb-issue-tag {\n  padding: 0 5px;\n  border: 1px solid color-mix(in srgb, var(--fe-warn) 45%, transparent);\n  border-radius: 8px;\n  background: color-mix(in srgb, var(--fe-warn) 10%, transparent);\n  color: var(--fe-warn);\n  font-size: 10px;\n  line-height: 1.6;\n  white-space: nowrap;\n}\n.fe-cb-session-metrics { flex: none; display: flex; align-items: center; gap: 10px; margin-left: auto; white-space: nowrap; }\n.fe-cb-total { flex: none; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fe-fg); }\n.fe-cb-today { font-size: 10px; font-weight: 500; color: var(--fe-fg-2); font-variant-numeric: tabular-nums; }\n.fe-cb-extra { margin: 0 4px; padding: 2px 8px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fe-fg-2); font-size: 10.5px; }\n.fe-cb-detail { padding-bottom: 2px; }\n.fe-cb-empty { padding: 22px 12px; text-align: center; color: var(--fe-fg-2); font-size: 12px; }\n\n/* 输入框下方那一行：当前会话（含子）的今日本会话费用 + 账户余额，跟官方用量胶囊同款轻读数。 */\n.fe-costdock { display: inline-flex; min-width: 0; font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 1px); line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px)); }\n.fe-costdock-pill { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; max-width: 100%; padding: 1px 8px; border: none; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-variant-numeric: tabular-nums; line-height: inherit; white-space: nowrap; }\n.fe-costdock-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.fe-costdock-sep { margin: 0 6px; color: var(--dsw-alias-separator-primary); }\n";
 
     // ---------- 常量（值照 WSL 版，见规格 §2 / §3 / §4） ----------
     const MAX_TEXT_BYTES = 1000000 // 文本预览上限：1 MB（WSL 的 MAX_READ）
@@ -49,18 +49,19 @@ window.__ModuleLoader__.load({
     const COST_ISSUE_LABELS = {
       blank: '空壳',
       untitled: '未命名',
-      cwdMissing: 'cwd 失效',
+      cwdMissing: 'CWD 失效',
       unregistered: '未登记',
       orphan: '母会话缺失',
       noLog: '无日志',
       unreadable: '日志不可读',
     }
 
+
     // 档位表：一个功能一档。加档只改这张表 + 内容分发。
     const MODES = [
       { id: 'files', label: '文件浏览器', icon: 'folderOpen' },
       { id: 'repos', label: '仓库浏览器', icon: 'repo' },
-      { id: 'sessions', label: '会话浏览器', icon: 'chat' },
+      { id: 'sessions', label: '会话浏览器', icon: 'forumOutline' },
     ]
     // 档位记忆：键只属于"档位"这一件事；别混进文件档的 fe-panel-state: / fe-tree-*
     const MODE_KEY = 'fe-mode'
@@ -197,7 +198,67 @@ window.__ModuleLoader__.load({
       },
     }
 
+    // 余额与输入框今日本会话费用共用这一个 60 秒节拍；不要再给费用单独开 timer。
+    const minuteTick = {
+      value: 0,
+      listeners: new Set(),
+      getSnapshot: () => minuteTick.value,
+      subscribe: (listener) => {
+        minuteTick.listeners.add(listener)
+        return () => { minuteTick.listeners.delete(listener) }
+      },
+      bump: () => {
+        minuteTick.value += 1
+        for (const listener of [...minuteTick.listeners]) {
+          try { listener() } catch (error) { log('分钟节拍通知失败', error) }
+        }
+      },
+    }
+    const MINUTE_REFRESH_MS = 60_000
+
+    // 输入框下面的余额：全局共用一份；未登录、读取失败或不是充值钱包时为空白。
+    // 这里只存显示文本，React 组件通过 useSyncExternalStore 读它。
+    const accountBalance = {
+      snapshot: { text: '' },
+      listeners: new Set(),
+      getSnapshot: () => accountBalance.snapshot,
+      subscribe: (listener) => {
+        accountBalance.listeners.add(listener)
+        return () => { accountBalance.listeners.delete(listener) }
+      },
+      setText: (text) => {
+        const next = typeof text === 'string' ? text : ''
+        if (accountBalance.snapshot.text === next) return
+        accountBalance.snapshot = { text: next }
+        for (const listener of [...accountBalance.listeners]) {
+          try { listener() } catch (error) { log('余额通知失败', error) }
+        }
+      },
+    }
+    // 账户余额只要分钟级新鲜度：不跟账本或官方设置页事件重复查。
+
     const formatYuan = (value) => '¥' + (Number.isFinite(value) ? value : 0).toFixed(4)
+    // 输入框下那行要短：费用与账户余额都只留两位小数。
+    const formatYuan2 = (value) => '¥' + (Number.isFinite(value) ? value : 0).toFixed(2)
+    const CURRENCY_SYMBOL = { CNY: '¥', USD: '$' }
+    const formatAccountBalance = (wallets) => {
+      if (!Array.isArray(wallets)) return ''
+      const parts = []
+      for (const wallet of wallets) {
+        if (!wallet || typeof wallet !== 'object') continue
+        const raw = typeof wallet.balance === 'string' || typeof wallet.balance === 'number'
+          ? String(wallet.balance).trim()
+          : ''
+        if (raw === '') continue
+        const amount = Number(raw)
+        if (!Number.isFinite(amount)) continue
+        const currency = typeof wallet.currency === 'string' ? wallet.currency : ''
+        const symbol = CURRENCY_SYMBOL[currency] || (currency ? currency + ' ' : '')
+        if (symbol === '') continue
+        parts.push(symbol + amount.toFixed(2))
+      }
+      return parts.join(' / ')
+    }
     const beijingTodayKey = () => {
       const date = new Date(Date.now() + 8 * 3600 * 1000)
       const p = (n) => String(n).padStart(2, '0')
@@ -441,34 +502,37 @@ window.__ModuleLoader__.load({
       return hours > 0 ? pad(hours, 1) + ':' + pad(minutes, 2) + ':' + ss : pad(minutes, 2) + ':' + ss
     }
 
-    const fallbackCopy = (text, done) => {
+    const fallbackCopy = (text, done, fail) => {
+      let ta = null
       try {
-        const ta = document.createElement('textarea')
+        ta = document.createElement('textarea')
         ta.value = text
         ta.setAttribute('readonly', '')
         ta.style.position = 'fixed'
         ta.style.opacity = '0'
         document.body.appendChild(ta)
         ta.select()
-        document.execCommand('copy')
-        document.body.removeChild(ta)
-        done()
+        const copied = document.execCommand('copy')
+        if (copied) done()
+        else if (typeof fail === 'function') fail()
       } catch (error) {
-        /* 复制失败就静默 */
+        if (typeof fail === 'function') fail()
+      } finally {
+        if (ta && ta.parentNode) ta.parentNode.removeChild(ta)
       }
     }
 
     // 统一入口：能走异步剪贴板就走，失败退到 execCommand 兜底
-    const copyToClipboard = (text, done) => {
+    const copyToClipboard = (text, done, fail) => {
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done))
+          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done, fail))
           return
         }
       } catch (error) {
         /* 落到 fallback */
       }
-      fallbackCopy(text, done)
+      fallbackCopy(text, done, fail)
     }
 
     const extOf = (name) => {
@@ -634,8 +698,8 @@ window.__ModuleLoader__.load({
       openInNew: 'M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z',
       // 仓库档（GitHub 标 + MD 的 ⋮ / ★ / 文件夹 / 重命名 / 删除）
       repo: 'M12,2A10,10 0 0,0 2,12C2,16.42 4.87,20.17 8.84,21.5C9.34,21.58 9.5,21.27 9.5,21C9.5,20.77 9.5,20.14 9.5,19.31C6.73,19.91 6.14,17.97 6.14,17.97C5.68,16.81 5.03,16.5 5.03,16.5C4.12,15.88 5.1,15.9 5.1,15.9C6.1,15.97 6.63,16.93 6.63,16.93C7.5,18.45 8.97,18 9.54,17.76C9.63,17.11 9.89,16.67 10.17,16.42C7.95,16.17 5.62,15.31 5.62,11.5C5.62,10.39 6,9.5 6.65,8.79C6.55,8.54 6.2,7.5 6.75,6.15C6.75,6.15 7.59,5.88 9.5,7.17C10.29,6.95 11.15,6.84 12,6.84C12.85,6.84 13.71,6.95 14.5,7.17C16.41,5.88 17.25,6.15 17.25,6.15C17.8,7.5 17.45,8.54 17.35,8.79C18,9.5 18.38,10.39 18.38,11.5C18.38,15.32 16.04,16.17 13.82,16.42C14.17,16.74 14.5,17.33 14.5,18.26C14.5,19.6 14.5,20.68 14.5,21C14.5,21.27 14.66,21.59 15.17,21.5C19.14,20.16 22,16.42 22,12A10,10 0 0,0 12,2Z',
-      // 会话档（会话浏览器 / 费用账本）：聊天气泡
-      chat: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z',
+      // 会话档（会话浏览器 / 费用账本）：WSL dsh-session-browser 的 mdiForumOutline
+      forumOutline: 'M15,4V11H5.17L4,12.17V4H15M16,2H3A1,1 0 0,0 2,3V17L6,13H16A1,1 0 0,0 17,12V3A1,1 0 0,0 16,2M21,6H19V15H6V17A1,1 0 0,0 7,18H18L22,22V7A1,1 0 0,0 21,6Z',
       dots: 'M12,16A2,2 0 0,0 14,14A2,2 0 0,0 12,12A2,2 0 0,0 10,14A2,2 0 0,0 12,16M6,16A2,2 0 0,0 8,14A2,2 0 0,0 6,12A2,2 0 0,0 4,14A2,2 0 0,0 6,16M18,16A2,2 0 0,0 20,14A2,2 0 0,0 18,12A2,2 0 0,0 16,14A2,2 0 0,0 18,16Z',
       star: 'M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z',
       folderMultiple: 'M22 4h-8l-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2M2 6H0v14a2 2 0 0 0 2 2h18v-2H2z',
@@ -1651,10 +1715,12 @@ window.__ModuleLoader__.load({
         setNote(null)
         setError(null)
         let priceError = null
+        let nextPrices = null
+        // 价表先抓但先不落 UI；等 POST ledger 返回后再一起 apply，避免刷新中露出“价表已新、账本还旧”的半成品。
         try {
           const priceData = await apiCall(PRICES_ACTION_URL, { method: 'POST' })
           if (!aliveRef.current) return
-          if (priceData.prices) setPrices(priceData.prices)
+          if (priceData && priceData.prices) nextPrices = priceData.prices
         } catch (err) {
           priceError = err
         }
@@ -1662,15 +1728,22 @@ window.__ModuleLoader__.load({
           const data = await apiCall(LEDGER_URL, { method: 'POST' })
           if (!aliveRef.current) return
           applyState(data)
+          if (nextPrices && !(data && data.prices)) setPrices(nextPrices)
           const meta = data.ledger && data.ledger.meta
           const count = data.ledger && data.ledger.sessions ? Object.keys(data.ledger.sessions).length : (meta ? meta.files : 0)
-          let note = meta ? '已重算账本：' + count + ' 个会话、' + meta.events + ' 次调用' : '已重算账本'
-          if (priceError === null) note += '（价表已更新）'
-          else note += '；价表未更新：' + String((priceError && priceError.message) || priceError)
-          setNote(note)
+          let detail = meta ? '已重算账本：' + count + ' 个会话、' + meta.events + ' 次调用' : '已重算账本'
+          if (priceError === null) detail += '（价表已更新）'
+          else detail += '；价表未更新：' + String((priceError && priceError.message) || priceError)
+          setNote({
+            text: priceError === null ? '已重算账本' : '已重算账本（价表未更新）',
+            title: detail,
+          })
           ledgerRevision.bump()
         } catch (err) {
-          if (aliveRef.current) setError('刷新失败：' + String((err && err.message) || err))
+          if (aliveRef.current) {
+            if (nextPrices) setPrices(nextPrices)
+            setError('刷新失败：' + String((err && err.message) || err))
+          }
         } finally {
           if (aliveRef.current) setBusy(null)
         }
@@ -1710,15 +1783,6 @@ window.__ModuleLoader__.load({
       for (const id of ids) sessionIssues[id] = issuesOf(sessions[id])
       const normalRoots = roots.filter((id) => sessionIssues[id].length === 0)
       const abnormalRoots = roots.filter((id) => sessionIssues[id].length > 0)
-      const abnormalIssueCounts = new Map()
-      for (const id of abnormalRoots) {
-        for (const issue of sessionIssues[id]) {
-          abnormalIssueCounts.set(issue, (abnormalIssueCounts.get(issue) || 0) + 1)
-        }
-      }
-      const abnormalIssueText = [...abnormalIssueCounts.entries()]
-        .map(([issue, count]) => issueLabel(issue) + ' ' + count)
-        .join(' · ')
 
       // 会话顺序：含子总计高→低；平时并列看今日；再按最近活跃；最后按标题。
       const titleOf = (id) => String((sessions[id] && sessions[id].title) || '')
@@ -1749,7 +1813,6 @@ window.__ModuleLoader__.load({
         const todayCost = today && Number.isFinite(today.cost) ? today.cost : 0
         const extraParts = []
         const issues = sessionIssues[id] || issuesOf(session)
-        if (issues.length > 0) extraParts.push('异常：' + issues.map(issueLabel).join('、'))
         if (session.archived) extraParts.push('已归档')
         if (session.total && session.total.unpriced) extraParts.push('含未定价模型')
         const expandable = kids.length > 0 || extraParts.length > 0
@@ -1791,6 +1854,14 @@ window.__ModuleLoader__.load({
                 className: 'fe-cb-cwd',
                 title: session.cwd || '没有 cwd',
               }, session.cwd || '—'),
+              issues.length > 0
+                ? h('span', { className: 'fe-cb-issue-tags' },
+                  [...new Set(issues)].map((issue) => h('span', {
+                    key: issue,
+                    className: 'fe-cb-issue-tag',
+                    title: issueLabel(issue),
+                  }, issueLabel(issue))))
+                : null,
             ),
           ),
           open
@@ -1817,7 +1888,6 @@ window.__ModuleLoader__.load({
         && prices.fetchedAt !== (typeof ledger.priceFetchedAt === 'string' ? ledger.priceFetchedAt : '')
       const ledgerOld = !!ledger && Number(ledger.version || 0) < LEDGER_VERSION
 
-      const abnormalMetaText = abnormalRoots.length + ' 个' + (abnormalIssueText ? ' · ' + abnormalIssueText : '')
       const renderAbnormalGroup = () => {
         const open = abnormalOpen
         const toggleAbnormal = () => setAbnormalOpen((value) => !value)
@@ -1827,7 +1897,7 @@ window.__ModuleLoader__.load({
             role: 'button',
             tabIndex: 0,
             'aria-expanded': open,
-            title: '异常会话默认折叠；点开查看' + (abnormalIssueText ? '（' + abnormalIssueText + '）' : ''),
+            title: '异常会话默认折叠；点开查看',
             onClick: toggleAbnormal,
             onKeyDown: (event) => {
               if (event.key === 'Enter' || event.key === ' ') {
@@ -1838,11 +1908,15 @@ window.__ModuleLoader__.load({
           },
             h('span', { className: 'fe-cb-caret' }, h(Icon, { name: open ? 'chevronDown' : 'chevronRight', size: 12 })),
             h('span', { className: 'fe-cb-name' }, '异常会话'),
-            h('span', { className: 'fe-cb-group-meta' }, abnormalMetaText),
+            h('span', { className: 'fe-cb-group-meta' }, abnormalRoots.length + ' 个'),
           ),
           open ? abnormalRoots.map((id) => renderNode(id, 0)) : null,
         )
       }
+
+      const infoHint = busy === 'refresh'
+        ? { text: '正在刷新中…', title: null }
+        : note
 
       let bodyEl
       if (!loaded) bodyEl = h('div', { className: 'fe-cb-empty' }, '读取账本…')
@@ -1858,7 +1932,17 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'fe-cb-panel' },
         h('div', { className: 'fe-cb-bar' },
           h('div', { className: 'fe-cb-info' },
-            h('span', null, ledgerLine),
+            h('div', { className: 'fe-cb-info-line' },
+              h('span', { className: 'fe-cb-info-main' }, ledgerLine),
+              infoHint
+                ? h('span', {
+                  className: 'fe-cb-info-hint',
+                  role: 'status',
+                  'aria-live': 'polite',
+                  title: infoHint.title || undefined,
+                }, infoHint.text)
+                : null,
+            ),
             priceLine ? h('span', null, priceLine) : null,
             priceAhead ? h('span', { className: 'fe-cb-stale' }, '价表比账本新，点「刷新价表与账本」应用') : null,
             ledgerOld ? h('span', { className: 'fe-cb-stale' }, '账本格式较旧，点「刷新价表与账本」升级') : null,
@@ -1870,11 +1954,10 @@ window.__ModuleLoader__.load({
               disabled: busy !== null,
               title: '先抓官方人民币价表，再重扫全部会话日志并重算账本；只在你点击时执行',
               onClick: refreshAll,
-            }, busy === 'refresh' ? '刷新中…' : '刷新价表与账本'),
+            }, '刷新价表与账本'),
           ),
         ),
         error ? h('div', { className: 'fe-cb-msg fe-cb-msg-err' }, error) : null,
-        note ? h('div', { className: 'fe-cb-msg' }, note) : null,
         warnings.length > 0
           ? h('div', { className: 'fe-cb-warns' }, warnings.map((warning, index) => h('div', { key: index, className: 'fe-cb-warn' }, warning)))
           : null,
@@ -1882,12 +1965,14 @@ window.__ModuleLoader__.load({
       )
     }
 
-    // ---------- 输入框下方：当前会话（含子）今日费用 ----------
-    // 只读账本；host 的 session/event 已经在后台把新消耗记进去。
+    // ---------- 输入框下方：今日本会话（含子）费用 + 当前账户余额 ----------
+    // 费用读本地账本；余额走官方 Account Remote，未登录时只显示本会话费用。
     function ComposerCostPill(props) {
       const sessionId = props.sessionId
       const running = props.useSession((snapshot) => snapshot.running)
       const revision = useSyncExternalStore(ledgerRevision.subscribe, ledgerRevision.getSnapshot, ledgerRevision.getSnapshot)
+      const minuteRevision = useSyncExternalStore(minuteTick.subscribe, minuteTick.getSnapshot, minuteTick.getSnapshot)
+      const balanceText = useSyncExternalStore(accountBalance.subscribe, accountBalance.getSnapshot, accountBalance.getSnapshot).text
       const [todayCost, setTodayCost] = useState(null)
       const aliveRef = useRef(true)
       const requestRef = useRef(0)
@@ -1928,7 +2013,7 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         load()
-      }, [load, revision])
+      }, [load, revision, minuteRevision])
 
       useEffect(() => {
         if (wasRunningRef.current === true && running === false) load()
@@ -1939,8 +2024,12 @@ window.__ModuleLoader__.load({
       return h('span', { className: 'fe-costdock' },
         h('span', {
           className: 'fe-costdock-pill',
-          title: '当前会话及全部子会话今日费用',
-        }, '今日 ' + formatYuan(todayCost)))
+          title: '今日本会话及全部子会话费用' + (balanceText ? '；当前 DeepSeek 账户余额（充值）' : ''),
+        },
+        h('span', { className: 'fe-costdock-label' },
+          h('span', { title: '今日本会话及全部子会话费用' }, '今日本会话 ' + formatYuan2(todayCost)),
+          balanceText ? h('span', { className: 'fe-costdock-sep', 'aria-hidden': true }, '·') : null,
+          balanceText ? h('span', { title: '当前 DeepSeek 账户余额（充值钱包）' }, '余额 ' + balanceText) : null)))
     }
 
     // ---------- 主组件 ----------
@@ -2114,7 +2203,7 @@ window.__ModuleLoader__.load({
           showHint('拿不到绝对路径（会话 cwd 还没到）', true)
           return
         }
-        copyToClipboard(text, () => showHint('已复制路径'))
+        copyToClipboard(text, () => showHint('已复制路径'), () => showHint('复制失败，请手动复制', true))
       }
 
       // 拉一层目录
@@ -2799,7 +2888,7 @@ window.__ModuleLoader__.load({
         const el = mediaRef.current
         const t = el && typeof el.currentTime === 'number' ? el.currentTime : mediaTime
         const text = fmtTimecode(t)
-        copyToClipboard(text, () => showHint('已复制 ' + text))
+        copyToClipboard(text, () => showHint('已复制 ' + text), () => showHint('复制失败', true))
       }, [mediaTime, showHint])
 
       // HTML：在系统浏览器的新窗口里打开。发出去的是 HTTP 地址（Host 直出原文），
@@ -3290,6 +3379,7 @@ window.__ModuleLoader__.load({
               'aria-checked': mode === item.id ? 'true' : 'false',
               onClick: () => {
                 setMode(item.id)
+                setHint(null)
                 setMenuOpen(false)
               },
             },
@@ -3319,6 +3409,14 @@ window.__ModuleLoader__.load({
             ? h(CostBrowser, {})
             : h('div', { className: 'fe-tree', ref: treeRef, onScroll: onTreeScroll }, renderTree()),
         previewing ? renderPreview() : null,
+        !previewing && hint
+          ? h('span', {
+            className: 'fe-toast' + (hintIsError ? ' fe-err' : ''),
+            role: 'status',
+            'aria-live': 'polite',
+            title: hint,
+          }, hint)
+          : null,
       )
     }
 
@@ -3374,6 +3472,12 @@ window.__ModuleLoader__.load({
         },
         'rightbar-browsers: styles',
       )
+
+      // 全插件只有一个分钟 timer：余额和输入框今日本会话费用都订阅 minuteTick。
+      ctx.effect(() => {
+        const timer = setInterval(() => minuteTick.bump(), MINUTE_REFRESH_MS)
+        return () => clearInterval(timer)
+      }, 'rightbar-browsers: minute tick')
 
       // officeKit：Host 上装了转换组件（office-kit）才存在。用 ctx.inject 的
       // "可用即注入"形式拿它，而不是写进顶层 inject —— 写死的话缺服务时整个插件
@@ -3467,6 +3571,74 @@ window.__ModuleLoader__.load({
         }
       }
 
+      // 输入框下面的账户余额：读官方 Account 设置页用的同一个 Remote，只认登录账号的充值钱包。
+      // 账号服务可选：当前组合没有 accountUi 时余额保持空白，右栏和本会话费用照常工作。
+      // 余额在建立时读一次，之后每分钟轮询；登录状态变化时立即重读。
+      ctx.inject(['remote', 'remote.account', 'accountUi', 'locale'], (scope) => {
+        try {
+          const accountUi = scope.accountUi
+          const remote = scope.remote
+          const locale = scope.locale
+          if (!accountUi || !remote || !remote.account || typeof remote.account.getBalance !== 'function') return
+          let disposed = false
+          let generation = 0
+          let inFlight = null
+          const invalidate = () => {
+            generation += 1
+            inFlight = null
+            accountBalance.setText('')
+          }
+          const refresh = async () => {
+            if (disposed) return
+            const state = accountUi.getSnapshot()
+            if (!state || state.failed || !state.view || state.view.status !== 'credential-stored') {
+              invalidate()
+              return
+            }
+            if (inFlight) return inFlight
+            const requestGeneration = ++generation
+            const request = (async () => {
+              try {
+                const metadata = accountUi.clientMetadata(locale.getSnapshot().active)
+                const value = unwrap(await remote.account.getBalance(metadata))
+                if (disposed || requestGeneration !== generation) return
+                if (!value || value.__error || value.status !== 'ready') {
+                  accountBalance.setText('')
+                  return
+                }
+                accountBalance.setText(formatAccountBalance(value.value))
+              } catch (error) {
+                if (!disposed && requestGeneration === generation) accountBalance.setText('')
+              }
+            })()
+            inFlight = request
+            try { await request } finally { if (inFlight === request) inFlight = null }
+            return request
+          }
+          scope.on('account-ui/change', (state, reset) => {
+            if (!state || state.failed || !state.view || state.view.status !== 'credential-stored') {
+              invalidate()
+              return
+            }
+            if (reset) {
+              invalidate()
+              void refresh()
+            }
+          })
+          scope.effect(() => {
+            const unsubscribe = minuteTick.subscribe(() => { void refresh() })
+            void refresh()
+            return () => {
+              unsubscribe()
+              disposed = true
+              invalidate()
+            }
+          }, 'rightbar-browsers: account balance')
+        } catch (error) {
+          log('账户余额初始化失败')
+        }
+      })
+
       ctx.slots.inject('rightbar', () =>
         ctx.slots.register(
           {
@@ -3494,7 +3666,7 @@ window.__ModuleLoader__.load({
         ),
       )
 
-      // 输入框下面的今日费用：只排一行字，放在官方 activity/usage 两颗之后。
+      // 输入框下面的今日本会话费用：只排一行字，放在官方 activity/usage 两颗之后。
       ctx.slots.inject('conversation.composer.dock', () =>
         ctx.slots.register(
           { name: 'conversation.composer.dock', id: 'session-cost', order: 2 },
