@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Right column browsers",
+    "description": "Replaces the right sidebar with one tab-less column: a dropdown switches between the file, repository, and session-cost browsers, and the selected browser fills the column. A file preview takes the column over until you go back to the tree."
+  }
+}
