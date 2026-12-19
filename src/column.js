@@ -46,6 +46,7 @@ window.__ModuleLoader__.load({
     const LEDGER_URL = '/rightbar-browsers/ledger'
     const PRICES_ACTION_URL = '/rightbar-browsers/prices'
     const LEDGER_VERSION = 3 // v3 起会话带 usageSeq，账本由事件流增量更新
+    const SUBSESSION_PREVIEW = 5 // 第一层子会话默认只列前五个，其余折叠
     const COST_ISSUE_LABELS = {
       blank: '空壳',
       untitled: '未命名',
@@ -237,6 +238,13 @@ window.__ModuleLoader__.load({
     }
     // 账户余额只要分钟级新鲜度：不跟账本或官方设置页事件重复查。
 
+    // 子会话默认继承父会话的工作区；显式 cwd 可以不同，所以只在相同时省略显示。
+    // 这个插件跑在 Windows 上，路径比较按 Windows 的大小写不敏感口径。
+    const workspaceKey = (value) => (typeof value === 'string' ? value.replace(/[\\/]+$/, '').toLowerCase() : '')
+    const sameWorkspace = (a, b) => {
+      const left = workspaceKey(a)
+      return left !== '' && left === workspaceKey(b)
+    }
     const formatYuan = (value) => '¥' + (Number.isFinite(value) ? value : 0).toFixed(4)
     // 输入框下那行要短：费用与账户余额都只留两位小数。
     const formatYuan2 = (value) => '¥' + (Number.isFinite(value) ? value : 0).toFixed(2)
@@ -1670,7 +1678,7 @@ window.__ModuleLoader__.load({
 
     // ---------- 第三档：会话浏览器（会话费用账本） ----------
     // 只读账本；全新的消耗由宿主按 session/event 增量记入，只有点「刷新价表与账本」才扫日志和联网。
-    // 每个会话存自己的一行；父会话的今日/总计按含子会话口径显示，子会话单独列出。
+    // 每个会话存自己的一行；根会话显示今日与总计，展开后只列第一层子会话（师傅级），更深层徒弟并入其总计。
     function CostBrowser() {
       const [ledger, setLedger] = useState(null)
       const [prices, setPrices] = useState(null)
@@ -1679,7 +1687,9 @@ window.__ModuleLoader__.load({
       const [error, setError] = useState(null)
       const [note, setNote] = useState(null)
       const [expanded, setExpanded] = useState(() => new Set())
+      const [allChildrenOpen, setAllChildrenOpen] = useState(() => new Set())
       const [abnormalOpen, setAbnormalOpen] = useState(false)
+      const [archivedOpen, setArchivedOpen] = useState(false)
       const aliveRef = useRef(false)
 
       const applyState = (data) => {
@@ -1755,6 +1765,12 @@ window.__ModuleLoader__.load({
         else next.add(id)
         return next
       })
+      const toggleAllChildren = (id) => setAllChildrenOpen((current) => {
+        const next = new Set(current)
+        if (next.has(id)) next.delete(id)
+        else next.add(id)
+        return next
+      })
 
       // v2 账本里每个会话都带 issues；旧账本（v1）没有，这里做最小兜底，点一次「刷新价表与账本」就补齐。
       const issuesOf = (session) => {
@@ -1781,10 +1797,12 @@ window.__ModuleLoader__.load({
       const { children, roots, subtreeTotal, subtreeDays } = createSessionFamilies(sessions)
       const sessionIssues = {}
       for (const id of ids) sessionIssues[id] = issuesOf(sessions[id])
-      const normalRoots = roots.filter((id) => sessionIssues[id].length === 0)
-      const abnormalRoots = roots.filter((id) => sessionIssues[id].length > 0)
+      const archivedRoots = roots.filter((id) => sessions[id] && sessions[id].archived)
+      const activeRoots = roots.filter((id) => !(sessions[id] && sessions[id].archived))
+      const normalRoots = activeRoots.filter((id) => sessionIssues[id].length === 0)
+      const abnormalRoots = activeRoots.filter((id) => sessionIssues[id].length > 0)
 
-      // 会话顺序：含子总计高→低；平时并列看今日；再按最近活跃；最后按标题。
+      // 根会话与子会话都按此顺序：含子总计高→低；再按今日、最近活跃、标题。
       const titleOf = (id) => String((sessions[id] && sessions[id].title) || '')
       const bySessionOrder = (a, b) => {
         const totalA = subtreeTotal(a)
@@ -1804,28 +1822,36 @@ window.__ModuleLoader__.load({
       for (const list of Object.values(children)) list.sort(bySessionOrder)
       normalRoots.sort(bySessionOrder)
       abnormalRoots.sort(bySessionOrder)
+      archivedRoots.sort(bySessionOrder)
 
+      // 根会话展开后只铺第一层子会话（师傅级）；更深层的徒弟已并入 subtreeTotal，不再单独渲染。
       const renderNode = (id, depth) => {
         const session = sessions[id] || {}
+        const isRoot = depth === 0
         const kids = children[id] || []
         const subtree = subtreeTotal(id)
         const today = subtreeDays(id)[todayKey]
         const todayCost = today && Number.isFinite(today.cost) ? today.cost : 0
         const extraParts = []
         const issues = sessionIssues[id] || issuesOf(session)
-        if (session.archived) extraParts.push('已归档')
+        const parent = session.parentId && session.parentId !== id ? sessions[session.parentId] : null
+        const showCwd = !(parent && sameWorkspace(session.cwd, parent.cwd))
+        const allKidsOpen = allChildrenOpen.has(id)
+        const renderKids = isRoot ? kids : []
+        const hasMoreKids = renderKids.length > SUBSESSION_PREVIEW
+        const visibleKids = allKidsOpen ? renderKids : renderKids.slice(0, SUBSESSION_PREVIEW)
         if (session.total && session.total.unpriced) extraParts.push('含未定价模型')
-        const expandable = kids.length > 0 || extraParts.length > 0
+        const expandable = (isRoot && renderKids.length > 0) || extraParts.length > 0
         const open = expandable && expanded.has(id)
         const pad = 6 + depth * 14
         return h('div', { key: id, className: 'fe-cb-node' },
           h('div', {
-            className: 'fe-cb-session' + (expandable ? '' : ' fe-cb-session-static'),
+            className: 'fe-cb-session' + (expandable ? '' : ' fe-cb-session-static') + (session.archived ? ' fe-cb-session-archived' : ''),
             style: { paddingLeft: pad },
             role: expandable ? 'button' : undefined,
             tabIndex: expandable ? 0 : undefined,
             'aria-expanded': expandable ? open : undefined,
-            title: (session.title || '(未命名)') + ' · ' + id,
+            title: (session.title || '(未命名)') + ' · ' + id + (session.archived ? ' · 已归档' : ''),
             onClick: expandable ? () => toggle(id) : undefined,
             onKeyDown: expandable
               ? (event) => {
@@ -1842,34 +1868,59 @@ window.__ModuleLoader__.load({
                 : h('span', { className: 'fe-cb-caret', style: { visibility: 'hidden' }, 'aria-hidden': true }, h(Icon, { name: 'chevronRight', size: 12 })),
               h('span', { className: 'fe-cb-name' }, session.title || '(未命名)'),
               h('span', { className: 'fe-cb-session-metrics' },
+                isRoot
+                  ? h('span', {
+                    className: 'fe-cb-today',
+                    title: (kids.length > 0 ? '含子会话' : '本会话') + '今日',
+                  }, '今日 ' + formatYuan(todayCost))
+                  : null,
                 h('span', {
-                  className: 'fe-cb-today',
-                  title: (kids.length > 0 ? '含子会话' : '本会话') + '今日',
-                }, '今日 ' + formatYuan(todayCost)),
-                h('span', { className: 'fe-cb-total', title: (kids.length > 0 ? '含子会话' : '本会话') + '总计' }, '总计 ' + formatYuan(subtree.cost)),
+                  className: 'fe-cb-total' + (isRoot ? '' : ' fe-cb-total-dim'),
+                  title: (kids.length > 0 ? '含子会话' : '本会话') + '总计',
+                }, '总计 ' + formatYuan(subtree.cost)),
               ),
             ),
-            h('div', { className: 'fe-cb-session-sub' },
-              h('span', {
-                className: 'fe-cb-cwd',
-                title: session.cwd || '没有 cwd',
-              }, session.cwd || '—'),
-              issues.length > 0
-                ? h('span', { className: 'fe-cb-issue-tags' },
-                  [...new Set(issues)].map((issue) => h('span', {
-                    key: issue,
-                    className: 'fe-cb-issue-tag',
-                    title: issueLabel(issue),
-                  }, issueLabel(issue))))
-                : null,
-            ),
+            showCwd || issues.length > 0
+              ? h('div', { className: 'fe-cb-session-sub' },
+                showCwd
+                  ? h('span', {
+                    className: 'fe-cb-cwd',
+                    title: session.cwd || '没有 cwd',
+                  }, session.cwd || '—')
+                  : null,
+                issues.length > 0
+                  ? h('span', { className: 'fe-cb-issue-tags' },
+                    [...new Set(issues)].map((issue) => h('span', {
+                      key: issue,
+                      className: 'fe-cb-issue-tag',
+                      title: issueLabel(issue),
+                    }, issueLabel(issue))))
+                  : null,
+              )
+              : null,
           ),
           open
             ? h('div', { className: 'fe-cb-detail' },
               extraParts.length > 0
                 ? h('div', { className: 'fe-cb-extra', style: { paddingLeft: 22 + depth * 14 } }, extraParts.join(' · '))
                 : null,
-              kids.map((child) => renderNode(child, depth + 1)),
+              visibleKids.map((child) => renderNode(child, depth + 1)),
+              hasMoreKids
+                ? h('button', {
+                  key: 'more-' + id,
+                  type: 'button',
+                  className: 'fe-cb-more',
+                  style: { paddingLeft: 6 + (depth + 1) * 14 },
+                  'aria-expanded': allKidsOpen,
+                  title: allKidsOpen
+                    ? '只保留前 ' + SUBSESSION_PREVIEW + ' 个子会话'
+                    : '展开按总计降序的其余子会话',
+                  onClick: () => toggleAllChildren(id),
+                },
+                  h('span', { className: 'fe-cb-caret' }, h(Icon, { name: allKidsOpen ? 'chevronDown' : 'chevronRight', size: 12 })),
+                  h('span', null, (allKidsOpen ? '收起其余 ' : '其余 ') + (renderKids.length - SUBSESSION_PREVIEW) + ' 个子会话'),
+                )
+                : null,
             )
             : null,
         )
@@ -1888,31 +1939,27 @@ window.__ModuleLoader__.load({
         && prices.fetchedAt !== (typeof ledger.priceFetchedAt === 'string' ? ledger.priceFetchedAt : '')
       const ledgerOld = !!ledger && Number(ledger.version || 0) < LEDGER_VERSION
 
-      const renderAbnormalGroup = () => {
-        const open = abnormalOpen
-        const toggleAbnormal = () => setAbnormalOpen((value) => !value)
-        return h('div', { key: 'abnormal-group', className: 'fe-cb-group' },
-          h('div', {
-            className: 'fe-cb-row fe-cb-group-head',
-            role: 'button',
-            tabIndex: 0,
-            'aria-expanded': open,
-            title: '异常会话默认折叠；点开查看',
-            onClick: toggleAbnormal,
-            onKeyDown: (event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                toggleAbnormal()
-              }
-            },
+      const renderRootGroup = (key, label, rootIds, open, toggle, hint) => h('div', { key, className: 'fe-cb-group' },
+        h('div', {
+          className: 'fe-cb-row fe-cb-group-head',
+          role: 'button',
+          tabIndex: 0,
+          'aria-expanded': open,
+          title: hint,
+          onClick: toggle,
+          onKeyDown: (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              toggle()
+            }
           },
-            h('span', { className: 'fe-cb-caret' }, h(Icon, { name: open ? 'chevronDown' : 'chevronRight', size: 12 })),
-            h('span', { className: 'fe-cb-name' }, '异常会话'),
-            h('span', { className: 'fe-cb-group-meta' }, abnormalRoots.length + ' 个'),
-          ),
-          open ? abnormalRoots.map((id) => renderNode(id, 0)) : null,
-        )
-      }
+        },
+          h('span', { className: 'fe-cb-caret' }, h(Icon, { name: open ? 'chevronDown' : 'chevronRight', size: 12 })),
+          h('span', { className: 'fe-cb-name' }, label),
+          h('span', { className: 'fe-cb-group-meta' }, rootIds.length + ' 个'),
+        ),
+        open ? rootIds.map((id) => renderNode(id, 0)) : null,
+      )
 
       const infoHint = busy === 'refresh'
         ? { text: '正在刷新中…', title: null }
@@ -1923,7 +1970,26 @@ window.__ModuleLoader__.load({
       else if (!ledger) bodyEl = h('div', { className: 'fe-cb-empty' }, '还没有账本。点「刷新价表与账本」抓价表并扫描全部会话日志。')
       else {
         const listChildren = normalRoots.map((id) => renderNode(id, 0))
-        if (abnormalRoots.length > 0) listChildren.push(renderAbnormalGroup())
+        if (abnormalRoots.length > 0) {
+          listChildren.push(renderRootGroup(
+            'abnormal-group',
+            '异常会话',
+            abnormalRoots,
+            abnormalOpen,
+            () => setAbnormalOpen((value) => !value),
+            '异常会话默认折叠；点开查看',
+          ))
+        }
+        if (archivedRoots.length > 0) {
+          listChildren.push(renderRootGroup(
+            'archived-group',
+            '已归档',
+            archivedRoots,
+            archivedOpen,
+            () => setArchivedOpen((value) => !value),
+            '已归档会话默认折叠；点开查看',
+          ))
+        }
         bodyEl = h('div', { className: 'fe-cb-list' }, listChildren.length > 0
           ? listChildren
           : h('div', { className: 'fe-cb-empty' }, ids.length === 0 ? '没有会话' : '没有可显示的会话根'))
